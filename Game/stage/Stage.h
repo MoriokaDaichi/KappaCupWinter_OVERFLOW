@@ -28,6 +28,7 @@ public:
 	/**
 	 * 区間を 1 つ作る（箱・アンカー・飾り・小物・ギミック）。全部の区間を作り終えたら true
 	 * 読み込みでは 1 フレームに 1 回呼ぶ（アンカーの Start が次のフレームに来るので、1 フレームに集めないため）
+	 * 全部の区間を作り終えた（アンカーは PlaceNextAnchors で置く）
 	 */
 	bool BuildNextSection();
 	/** 毎フレーム Game の Update から呼ぶ。JSON を読み直していたら作り直す */
@@ -38,6 +39,11 @@ public:
 	void Draw(RenderContext& rc);
 	/** ギミックが見るプレイヤーを受け取る（借りているだけ） */
 	void SetPlayer(BattleCharacter* player) { m_player = player; }
+	/**
+	 * アンカーを ANCHOR_NUM_PER_CALL 個ずつ置く。全部置いたら、使わないアンカーを隠して true
+	 * BuildNextSection を全部終えてから呼ぶ（読み込みでは 1 フレームに 1 回。アンカーの Start が次のフレームにまとまらないように）
+	 */
+	bool PlaceNextAnchors();
 
 private:
 	/** 箱 1 つの当たり判定。物理エンジンが collider の場所を覚えるので、unique_ptr で持って場所を変えない */
@@ -62,6 +68,7 @@ private:
 
 private:
 	static constexpr float HIDDEN_HEIGHT = -100000.0f;		///< 使わないアンカーを置く高さ（ロックの距離に入らない）
+	static constexpr int ANCHOR_NUM_PER_CALL = 3;			///< 1 回に置くアンカーの数（Start が 1 個 約 8 ms なので、1 フレーム 約 25 ms におさめる）
 
 	std::vector<std::unique_ptr<Block>> m_blocks;			///< 全部の箱の当たり判定
 	std::vector<Anchor*> m_anchors;							///< 全部のアンカー。読み直しても消さずに使い回す（スイング中のキャラが借りているため）
@@ -73,4 +80,5 @@ private:
 	BattleCharacter* m_player = nullptr;					///< ギミックが見るプレイヤー
 	int m_buildSectionIndex = 0;							///< BuildNextSection で、次に作る区間の番号
 	int m_buildAnchorCount = 0;								///< ここまでに置いたアンカーの数（区間をまたいで数える）
+	std::vector<Vector3> m_buildAnchorPositions;			///< BuildNextSection で集めた、置くアンカーの位置（全部の区間の分）
 };

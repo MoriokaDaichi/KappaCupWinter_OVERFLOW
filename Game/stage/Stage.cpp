@@ -66,11 +66,40 @@ void Stage::Draw(RenderContext& rc)
 	m_particle.Draw();
 }
 
+bool Stage::PlaceNextAnchors()
+{
+	// 今回置く分：残っていて、かつ 3 個に届くまで置く
+	int placeNum = 0;
+	while (m_buildAnchorCount < static_cast<int>(m_buildAnchorPositions.size()) && placeNum < ANCHOR_NUM_PER_CALL)
+	{
+		PlaceAnchor(m_buildAnchorCount, m_buildAnchorPositions[m_buildAnchorCount]);
+		m_buildAnchorCount++;
+		placeNum++;
+	}
+	
+	// まだ残っていれば、続きは次の呼び出しで（読み込みでは次のフレーム）
+	if (m_buildAnchorCount < static_cast<int>(m_buildAnchorPositions.size()))
+	{
+		return false;
+	}
+
+	// 全部置いた。使わなかったアンカーは、ロックされない高さへ隠す
+	for (int i = m_buildAnchorCount; i < static_cast<int>(m_anchors.size()); i++)
+	{
+		m_anchors[i]->SetPosition(Vector3(0.0f, HIDDEN_HEIGHT, 0.0f));
+	}
+	return true;
+}
+
 void Stage::Build()
 {
 	BeginBuild();
 	// 全部の区間を一気に置く（F5 で JSON を読み直したとき用。少しずつ置くのは読み込みのときだけ）
 	while (!BuildNextSection())
+	{
+	}
+
+	while (!PlaceNextAnchors())
 	{
 	}
 }
@@ -87,6 +116,7 @@ void Stage::BeginBuild()
 	}
 	m_buildSectionIndex = 0;
 	m_buildAnchorCount = 0;
+	m_buildAnchorPositions.clear();
 }
 
 bool Stage::BuildNextSection()
@@ -101,8 +131,8 @@ bool Stage::BuildNextSection()
 
 		for (const std::array<float, 3>&position : section.anchors)
 		{
-			PlaceAnchor(m_buildAnchorCount, Vector3(position[0], position[1], position[2]));
-			m_buildAnchorCount++;
+			// アンカーはここでは置かず、位置だけ集める（PlaceNextAnchors で少しずつ置く）
+			m_buildAnchorPositions.push_back(Vector3(position[0], position[1], position[2]));
 		}
 
 		AddDecorations(section.towers, StageRenderer::Kind::Tower);
@@ -152,11 +182,6 @@ bool Stage::BuildNextSection()
 		}
 	}
 
-	// 全部の区間を置き終えた。使わなかったアンカーは、ロックされない高さへ隠す
-	for (int i = m_buildAnchorCount; i < static_cast<int>(m_anchors.size()); i++)
-	{
-		m_anchors[i]->SetPosition(Vector3(0.0f, HIDDEN_HEIGHT, 0.0f));
-	}
 	return true;
 }
 

@@ -43,14 +43,15 @@ bool Game::Start()
 
 	// 1 フレームの中では、前のフレームで NewGO したもの（プレイヤーや敵）の Start が、この Start より先に動く
 	// 前の Start を抜けてから長くたっている＝このフレームはそれだけでもう重いので、作業を足さずに次のフレームへ回す
+	// 続けて休むのは LOAD_MAX_REST_COUNT 回まで（PC が遅くて毎フレーム重いときに、読み込みが止まらないように）
 	const std::chrono::duration<float> sinceLastLoad = frameStart - m_lastLoadTime;
-	if (sinceLastLoad.count() >= LOAD_BUSY_SEC && !m_isLoadRested)
+	if (sinceLastLoad.count() >= LOAD_BUSY_SEC && m_loadRestCount < LOAD_MAX_REST_COUNT)
 	{
-		m_isLoadRested = true;
+		m_loadRestCount++;
 		m_lastLoadTime = std::chrono::steady_clock::now();
 		return false;
 	}
-	m_isLoadRested = false;
+	m_loadRestCount = 0;
 
 	// 1 フレームに LOAD_BUDGET_SEC まで、作業を前から順に進める
 	while (m_loadTaskIndex < static_cast<int>(m_loadTasks.size()))
@@ -293,6 +294,13 @@ void Game::BuildLoadTasks()
 		{
 			LoadTimer timer("Stage::BuildNextSection");
 			return m_stage.BuildNextSection();
+		});
+
+	// アンカーを 3 個ずつ置く（全部置いたら true）
+	m_loadTasks.push_back([this]()
+		{
+			LoadTimer timer("Stage::PlaceNextAnchors");
+			return m_stage.PlaceNextAnchors();
 		});
 
 	// プレイヤーも敵も同じ BattleCharacter。違うのは、渡す設定（JSON）と Controller だけ

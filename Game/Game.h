@@ -75,6 +75,7 @@ private:
 	static constexpr int LEAVE_TO_TITLE = 2;			///< タイトルへ戻る
 	static constexpr float LOAD_BUDGET_SEC = 0.03f;	///< 読み込みで 1 フレームに使ってよい秒数（超えたら次のフレームへ。ダイブの絵を止めないため）
 	static constexpr float LOAD_BUSY_SEC = 0.05f;	///< 前の Start からこれ以上たっていたら、このフレームはほかの Start でもう重いとみなし、作業を休む
+	static constexpr int LOAD_MAX_REST_COUNT = 3;	///< 続けて休んでよい回数（プレイヤーや敵の Start は 3 フレームに分かれていて、続けて重くなるため）
 
 	Stage m_stage;						///< stage.json の箱とアンカー
 	LevelUpFlash m_levelUpFlash;		///< 速度 Lv が上がった瞬間に画面を光らせる
@@ -96,7 +97,7 @@ private:
 	std::vector<std::function<bool()>> m_loadTasks;	///< 読み込みでやることの列（前から順にやる。BuildLoadTasks で作る）
 	int m_loadTaskIndex = 0;						///< 次にやる m_loadTasks の番号
 	std::chrono::steady_clock::time_point m_lastLoadTime;	///< 前に Start を抜けた時刻（このフレームがもう重いかを見るため）
-	bool m_isLoadRested = false;					///< 前のフレームで作業を休んだか（2 フレーム続けては休まない。休み続けて読み込みが進まなくならないように）
+	int m_loadRestCount = 0;			///< 続けて作業を休んだ回数（LOAD_MAX_REST_COUNT まで。休み続けて読み込みが進まなくならないように）
 	bool m_isBegun = false;				///< Begin() が呼ばれたか（それまでは Update も Render もしない）
 };
 

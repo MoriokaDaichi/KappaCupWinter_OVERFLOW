@@ -61,12 +61,14 @@ namespace nsK2EngineLow {
 		}
 
 		/// <summary>
-		/// 固定化を無視した、本当の 1 フレームの経過時間を取得(単位・秒)
-		/// ゲームの時間を止めている間も動かしたいもの（暗転・タイトルの演出）に使う
+		/// 固定化も平均も 1/30 秒の上限もかけていない、前のフレームの本当の経過時間を取得（単位・秒）。
+		/// 上限は MAX_REAL_FRAME_DELTA_TIME（ウィンドウを動かしたときなどに飛ばないため）。
+		/// 読み込みで重いフレームがあっても、演出が遅れないように使う
 		/// </summary>
 		const float GetRealFrameDeltaTime() const
 		{
-			return m_frameDeltaTime;
+			// ウィンドウをつかんで動かしたときなどに、何秒も飛ばないように上限だけかける
+			return min(m_realFrameDeltaTime, MAX_REAL_FRAME_DELTA_TIME);
 		}
 
 		/// <summary>
@@ -75,6 +77,7 @@ namespace nsK2EngineLow {
 		/// <param name="deltaTime">経過時間</param>
 		void PushFrameDeltaTime(float deltaTime)
 		{
+			m_realFrameDeltaTime = deltaTime;
 			m_frameDeltaTimeQue.push_back(deltaTime);
 			if (m_frameDeltaTimeQue.size() > 30.0f) {
 				float totalTime = 0.0f;
@@ -111,10 +114,13 @@ namespace nsK2EngineLow {
 			PushFrameDeltaTime(static_cast<float>(m_sw.GetElapsed()));
 		}
 	private:
+		static constexpr float MAX_REAL_FRAME_DELTA_TIME = 0.25f;	// 本当の経過時間の上限（秒）
+
 		friend class K2EngineLow;
 		Stopwatch m_sw;
 		std::list<float> m_frameDeltaTimeQue;
 		float		m_frameDeltaTime = 1.0f / 60.0f;	// 1フレームの経過時間。
+		float		m_realFrameDeltaTime = 1.0f / 60.0f;	// 平均も上限もかけていない、前のフレームの本当の経過時間。
 		bool		m_isFixedFrameDeltaTime = false;		// 1フレームの経過時間を固定化する。
 		float		m_fixedFrameDeltaTime = 1.0f / 60.0f;	// 固定経過時間。
 	};

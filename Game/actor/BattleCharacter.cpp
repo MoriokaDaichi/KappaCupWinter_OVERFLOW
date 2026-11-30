@@ -38,16 +38,18 @@ bool BattleCharacter::Start()
 	switch (m_startStep)
 	{
 	case EnStartStep::Animation:
+		m_hp = m_param->health.maxHp;
+		m_startStep = EnStartStep::Body;
 		// アニメーションは ModelRender の Init に渡すので、体より先に読む
 		if (m_param->hasAnimation)
 		{
 			LoadTimer t("Chara::Animation");
 			m_animation = std::make_unique<CharacterAnimation>();
 			m_animation->Load(m_param->animation);
+			return false;	// 重いので、続きは次のフレーム
 		}
-		m_hp = m_param->health.maxHp;
-		m_startStep = EnStartStep::Body;
-		return false;	// 続きは次のフレーム
+		// アニメーションがないキャラは、このまま次の段へ（フレームを使わない）
+		[[fallthrough]];
 	case EnStartStep::Body:
 		// 体力があるキャラは倒されて消え、湧き直すこともある。レイトレの世界は作るたび・消すたびに重いので入れない
 		if (m_param->hasHealth)
@@ -85,9 +87,9 @@ bool BattleCharacter::Start()
 
 			InitAbilities();
 		}
-		m_startStep = EnStartStep::Parts;
+		m_startStep = EnStartStep::Weapon;
 		return false;
-	case EnStartStep::Parts:
+	case EnStartStep::Weapon:
 		// 銃の見た目は、銃を持っていて、握る手の骨がわかるキャラだけ
 		if (HasGun() && m_handBones)
 		{
@@ -107,7 +109,14 @@ bool BattleCharacter::Start()
 			}
 		}
 
-		if (m_param->hasOutline)
+		// 輪郭がないキャラ（プレイヤー）は、ここで準備が終わる
+		if (!m_param->hasOutline)
+		{
+			return true;
+		}
+		m_startStep = EnStartStep::Outline;
+		return false;	// 輪郭は次のフレーム（砲台と輪郭が同じフレームに重ならないように）
+	case EnStartStep::Outline:
 		{
 			LoadTimer t("Chara::Outline");
 			m_outline = std::make_unique<CharacterOutline>();

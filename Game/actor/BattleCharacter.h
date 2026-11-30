@@ -200,7 +200,8 @@ private:
 	{
 		Animation,	///< アニメーション（モデルに渡すので先）
 		Body,		///< モデル・大きさ・手の骨・State・能力
-		Parts,		///< 銃・砲台・輪郭の見た目
+		Weapon,		///< 銃・砲台の見た目
+		Outline,	///< 輪郭線
 	};
 	EnStartStep m_startStep = EnStartStep::Animation;	///< Start で、次にやる段
 

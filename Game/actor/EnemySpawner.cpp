@@ -110,6 +110,18 @@ void EnemySpawner::SpawnEnemy(Spawn& spawn)
 bool EnemySpawner::SpawnNext()
 {
 	int spawnNum = 0;
+
+	// 前に出した敵の準備（Start は何フレームかに分かれている）が終わるまで、次を出さない
+	// 2 体の Start が同じフレームに重なって、1 フレームが重くならないように
+	if (m_nextSpawnIndex > 0)
+	{
+		const BattleCharacter* last = m_spawns[m_nextSpawnIndex - 1].enemy.Get();
+		if (last != nullptr && !last->IsStart())
+		{
+			return false;
+		}
+	}
+
 	while (m_nextSpawnIndex < static_cast<int>(m_spawns.size()) && spawnNum < SPAWN_NUM_PER_CALL)
 	{
 		SpawnEnemy(m_spawns[m_nextSpawnIndex]);
