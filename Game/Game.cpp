@@ -232,11 +232,10 @@ void Game::StopLoopSounds()
 
 void Game::BuildLoadTasks()
 {
-	// 調整用の値を読む。ほかのオブジェクトが値を使う前に読んでおく
+	// エフェクトと音の準備。調整用の値（JSON）は、タイトルの間に GamePrefetcher が読んでいる
 	m_loadTasks.push_back([this]()
 		{
-			LoadTimer timer("Param::Load");
-			nsGameParam::Load();
+			LoadTimer timer("EffectSound::Load");
 			nsEffect::Load();
 			nsSound::Load();
 			return true;
@@ -312,6 +311,9 @@ void Game::BuildLoadTasks()
 	// ここから下のカメラ・HUD・メニューは、どれもプレイヤーを使うので、プレイヤーの後に作る
 	// 重いもの（ロックオン・巨大ファイアウォール・HUD・ポーズメニュー）は 1 つで 1 作業にする（軽いものは予算の中で同じフレームにまとまる）
 
+	// カメラは Start でプレイヤーの位置を読むので、プレイヤーの準備（Start は 3 フレームに分かれている）が終わってから作る
+	m_loadTasks.push_back([this]() { return m_player->IsStart(); });
+
 	// カメラとデバッグ画面
 	m_loadTasks.push_back([this]()
 		{
@@ -340,12 +342,18 @@ void Game::BuildLoadTasks()
 			return true;
 		});
 
-	// タイム・チェックポイント・照準・スピードメーター・グラップルの角カッコ
+	// HUD が使う相手を覚える（タイム・チェックポイント・巨大ファイアウォール。この 2 つより後）
 	m_loadTasks.push_back([this]()
 		{
-			LoadTimer timer("Hud::Hud");
 			m_hud.Init(m_player, &m_checkpoint, &m_giantFirewall);
 			return true;
+		});
+
+	// HUD の部品（スピードメーター・案内・照準・文字・SIGNAL LOST）を 1 フレームに 1 まとまりずつ準備する
+	m_loadTasks.push_back([this]()
+		{
+			LoadTimer timer("Hud::InitNextPart");
+			return m_hud.InitNextPart();
 		});
 
 	// 画面の光・ギミックが見るプレイヤー・BGM・「GOAL」の文字
@@ -388,6 +396,9 @@ void Game::BuildLoadTasks()
 			LoadTimer timer("enemySpawner::SpawnNext");
 			return m_enemySpawner.SpawnNext();
 		});
+
+	// プレイヤーと敵の準備（Start は何フレームかに分かれている）が全部終わるまで待つ
+	m_loadTasks.push_back([this]() { return m_player->IsStart() && m_enemySpawner.IsAllStarted(); });
 }
 
 void Game::Reset()

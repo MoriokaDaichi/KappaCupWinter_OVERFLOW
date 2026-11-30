@@ -267,7 +267,7 @@
     <ClCompile Include="actor\characterState\FlyState.cpp">
       <Filter>actor\characterState</Filter>
     </ClCompile>
-    <ClCompile Include="system\TkmPrefetcher.cpp">
+    <ClCompile Include="system\GamePrefetcher.cpp">
       <Filter>system</Filter>
     </ClCompile>
   </ItemGroup>
@@ -508,7 +508,7 @@
     <ClInclude Include="debug\LoadTimer.h">
       <Filter>debug</Filter>
     </ClInclude>
-    <ClInclude Include="system\TkmPrefetcher.h">
+    <ClInclude Include="system\GamePrefetcher.h">
       <Filter>system</Filter>
     </ClInclude>
   </ItemGroup>

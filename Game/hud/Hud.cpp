@@ -25,44 +25,74 @@ void Hud::Init(const BattleCharacter* player, const Checkpoint* checkpoint, cons
 	m_checkpoint = checkpoint;
 	m_giantFirewall = giantFirewall;
 	m_time = 0.0f;
-
-	m_speedMeter.Init(player);
-	m_tutorial.Init(player);
-	m_hitMarker.Init(player);
-	m_crosshair.Init("Assets/shader/hudCrosshair.fx", CROSSHAIR_SIZE, CROSSHAIR_SIZE);
-	m_bracket.Init("Assets/shader/hudBracket.fx", BRACKET_SIZE, BRACKET_SIZE);
-	m_grappleTab.Init("Assets/shader/hudTutorial.fx", GRAPPLE_TAB_WIDTH, GRAPPLE_TAB_HEIGHT);
-
-	const char* timeLabel = "TIME";
-	const char* checkpointLabel = "CHECKPOINT";
-	const char* grappleText = "[RB] GRAPPLE";
-
-	m_timeLabel.Init(static_cast<int>(strlen(timeLabel)), LABEL_HEIGHT, HudText::Align::Left);
-	m_timeLabel.SetText(timeLabel);
-	m_timeLabel.SetColor(LABEL_COLOR);
-	m_timeValue.Init(TIME_LENGTH, VALUE_HEIGHT, HudText::Align::Left);
-	m_timeValue.SetColor(VALUE_COLOR);
-
-	m_checkpointLabel.Init(static_cast<int>(strlen(checkpointLabel)), LABEL_HEIGHT, HudText::Align::Right);
-	m_checkpointLabel.SetText(checkpointLabel);
-	m_checkpointLabel.SetColor(LABEL_COLOR);
-	m_checkpointValue.Init(CHECKPOINT_LENGTH, VALUE_HEIGHT, HudText::Align::Right);
-	m_checkpointValue.SetColor(VALUE_COLOR);
-
-	m_grappleText.Init(static_cast<int>(strlen(grappleText)), GRAPPLE_TEXT_HEIGHT, HudText::Align::Left);
-	m_grappleText.SetText(grappleText);
-	m_grappleText.SetColor(GRAPPLE_COLOR);
-
-	const char* signalLost = "SIGNAL LOST";
-	m_signalLostScreen.Init("Assets/shader/hudSignalLost.fx", UI_SPACE_WIDTH, UI_SPACE_HEIGHT);
-	m_signalLostText.Init(static_cast<int>(strlen(signalLost)), SIGNAL_LOST_HEIGHT, HudText::Align::Center);
-	m_signalLostText.SetText(signalLost);
-	m_signalLostText.SetColor(SIGNAL_LOST_COLOR);
-	m_signalLostGhost.Init(static_cast<int>(strlen(signalLost)), SIGNAL_LOST_HEIGHT, HudText::Align::Center);
-	m_signalLostGhost.SetText(signalLost);
-	m_signalLostGhost.SetColor(SIGNAL_LOST_GHOST_COLOR);
+	m_initPart = EnInitPart::SpeedMeter;
 }
 
+bool Hud::InitNextPart()
+{
+	switch (m_initPart)
+	{
+	case EnInitPart::SpeedMeter:
+		m_speedMeter.Init(m_player);
+		break;
+
+	case EnInitPart::Tutorial:
+		m_tutorial.Init(m_player);
+		break;
+
+	case EnInitPart::Aim:
+		m_hitMarker.Init(m_player);
+		m_crosshair.Init("Assets/shader/hudCrosshair.fx", CROSSHAIR_SIZE, CROSSHAIR_SIZE);
+		m_bracket.Init("Assets/shader/hudBracket.fx", BRACKET_SIZE, BRACKET_SIZE);
+		m_grappleTab.Init("Assets/shader/hudTutorial.fx", GRAPPLE_TAB_WIDTH, GRAPPLE_TAB_HEIGHT);
+		break;
+
+	case EnInitPart::Text:
+	{
+		const char* timeLabel = "TIME";
+		const char* checkpointLabel = "CHECKPOINT";
+		const char* grappleText = "[RB] GRAPPLE";
+
+		m_timeLabel.Init(static_cast<int>(strlen(timeLabel)), LABEL_HEIGHT, HudText::Align::Left);
+		m_timeLabel.SetText(timeLabel);
+		m_timeLabel.SetColor(LABEL_COLOR);
+		m_timeValue.Init(TIME_LENGTH, VALUE_HEIGHT, HudText::Align::Left);
+		m_timeValue.SetColor(VALUE_COLOR);
+
+		m_checkpointLabel.Init(static_cast<int>(strlen(checkpointLabel)), LABEL_HEIGHT, HudText::Align::Right);
+		m_checkpointLabel.SetText(checkpointLabel);
+		m_checkpointLabel.SetColor(LABEL_COLOR);
+		m_checkpointValue.Init(CHECKPOINT_LENGTH, VALUE_HEIGHT, HudText::Align::Right);
+		m_checkpointValue.SetColor(VALUE_COLOR);
+
+		m_grappleText.Init(static_cast<int>(strlen(grappleText)), GRAPPLE_TEXT_HEIGHT, HudText::Align::Left);
+		m_grappleText.SetText(grappleText);
+		m_grappleText.SetColor(GRAPPLE_COLOR);
+		break;
+	}
+
+	case EnInitPart::SignalLost:
+	{
+		const char* signalLost = "SIGNAL LOST";
+		m_signalLostScreen.Init("Assets/shader/hudSignalLost.fx", UI_SPACE_WIDTH, UI_SPACE_HEIGHT);
+		m_signalLostText.Init(static_cast<int>(strlen(signalLost)), SIGNAL_LOST_HEIGHT, HudText::Align::Center);
+		m_signalLostText.SetText(signalLost);
+		m_signalLostText.SetColor(SIGNAL_LOST_COLOR);
+		m_signalLostGhost.Init(static_cast<int>(strlen(signalLost)), SIGNAL_LOST_HEIGHT, HudText::Align::Center);
+		m_signalLostGhost.SetText(signalLost);
+		m_signalLostGhost.SetColor(SIGNAL_LOST_GHOST_COLOR);
+		break;
+	}
+
+	case EnInitPart::Num:
+		// もう全部準備した（もう一度呼ばれても何もしない）
+		return true;
+	}
+
+	// 次のまとまりへ進めて、全部終わったかを返す
+	m_initPart = static_cast<EnInitPart>(static_cast<int>(m_initPart) + 1);
+	return m_initPart == EnInitPart::Num;
+}
 void Hud::Update()
 {
 	// 案内はタイムが止まった後も進める（突破の後の案内を出し、出したものを消すため）

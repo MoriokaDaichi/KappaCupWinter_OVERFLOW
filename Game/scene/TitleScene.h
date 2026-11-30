@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "hud/HudShape.h"
 #include "hud/HudText.h"
-#include "system/TkmPrefetcher.h"
+#include "system/GamePrefetcher.h"
 #include <array>
 
 class Fade;
@@ -93,7 +93,7 @@ private:
 	float m_phaseTime = 0.0f;			///< 今の Phase になってからの秒数
 	float m_codeRefreshTimer = 0.0f;	///< 変わる数字を作り直すまでの残り（秒）
 	Game* m_game = nullptr;				///< ダイブ中に作り始めたゲーム（準備ができたか聞き、Begin を呼ぶ。消すのはゲーム自身）
-	TkmPrefetcher m_prefetcher;			///< ゲームで使う重い tkm を、タイトルの間に別スレッドで読んでおく係
+	GamePrefetcher m_prefetcher;		///< ゲームで使う JSON と重い tkm を、タイトルの間に別スレッドで読んでおく係
 
 	/** titleBack.fx に渡す値（titleBack.fx の BackCb と同じ並び） */
 	struct BackConstant

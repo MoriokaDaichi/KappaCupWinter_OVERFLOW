@@ -16,8 +16,13 @@ class GiantFirewall;
 class Hud
 {
 public:
-	/** 見るものを受け取る（どれも借りているだけ） */
+	/** 使う相手を覚える（軽い。部品の準備は InitNextPart でする） */
 	void Init(const BattleCharacter* player, const Checkpoint* checkpoint, const GiantFirewall* giantFirewall);
+	/**
+	 * 部品を 1 まとまりずつ準備する。全部終わったら true
+	 * 読み込みでは 1 フレームに 1 回呼ぶ（シェーダーの準備が重いので、1 フレームに集めないため）
+	 */
+	bool InitNextPart();
 	/** 案内を進め、タイムを進める。タイムは巨大ファイアウォールを突破したら止める（毎フレーム Game の Update から呼ぶ） */
 	void Update();
 	/** タイムを 0 に戻し、案内を最初からにする（最初からやり直すとき） */
@@ -36,6 +41,19 @@ private:
 	void DrawGrappleMarker();
 	/** 落ちてチェックポイントへ戻るまでの間、画面を暗くして赤い「SIGNAL LOST」を出す（企画書の失敗の絵） */
 	void DrawSignalLost();
+
+private:
+	/** InitNextPart で準備する部品のまとまり（並べた順に準備する） */
+	enum class EnInitPart : int
+	{
+		SpeedMeter,		///< スピードメーター
+		Tutorial,		///< チュートリアルの案内
+		Aim,			///< ヒットマーカー・照準・角カッコ・グラップルの帯
+		Text,			///< TIME・CHECKPOINT・[RB] GRAPPLE の文字
+		SignalLost,		///< 落ちたときの SIGNAL LOST
+		Num,			///< 全部終わった
+	};
+	EnInitPart m_initPart = EnInitPart::SpeedMeter;	///< 次に準備するまとまり
 
 private:
 	static constexpr float SCREEN_MARGIN = 40.0f;		///< 画面の端からの空き（ピクセル）

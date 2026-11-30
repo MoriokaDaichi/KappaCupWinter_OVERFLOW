@@ -30,6 +30,8 @@ public:
 	 * Game::Start から毎フレーム呼ぶ（敵の Start は重いので、1 フレームに集めないため）
 	 */
 	bool SpawnNext();
+	/** 出した敵が全部 Start を終えたか（Game の読み込みの最後に待つ） */
+	bool IsAllStarted() const;
 
 private:
 	/** 敵を出す場所 1 つ分 */

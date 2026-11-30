@@ -32,82 +32,89 @@ BattleCharacter::~BattleCharacter()
 
 bool BattleCharacter::Start()
 {
-	LoadTimer timer("BattleCharacter::Start");
-	// アニメーションは ModelRender の Init に渡すので、体より先に読む
-	if (m_param->hasAnimation)
-	{
-		LoadTimer t("Chara::Animation");
-		m_animation = std::make_unique<CharacterAnimation>();
-		m_animation->Load(m_param->animation);
-	}
-	m_hp = m_param->health.maxHp;
-
-	// 体力があるキャラは倒されて消え、湧き直すこともある。レイトレの世界は作るたび・消すたびに重いので入れない
-	if (m_param->hasHealth)
-	{
-		m_modelRender.SetRaytracingWorld(false);
-	}
-
 	const char* modelPath = m_param->model.c_str();
 	const CharacterParam::Body& body = m_param->body;
 
-	if (m_animation)
+	switch (m_startStep)
 	{
-		LoadTimer t("Chara::InitCharacter");
-		// アニメーションがあるキャラ: vector ごと渡す
-		InitCharacter(modelPath, m_animation->GetClips(), body.radius, body.height, m_startPosition);
-		m_animation->SetModel(m_modelRender);
-	}
-	else
-	{
-		LoadTimer t("Chara::InitCharacter");
-		// アニメーションがないキャラ（今の敵）
-		InitCharacter(modelPath, body.radius, body.height, m_startPosition);
-	}
+	case EnStartStep::Animation:
+		// アニメーションは ModelRender の Init に渡すので、体より先に読む
+		if (m_param->hasAnimation)
+		{
+			LoadTimer t("Chara::Animation");
+			m_animation = std::make_unique<CharacterAnimation>();
+			m_animation->Load(m_param->animation);
+		}
+		m_hp = m_param->health.maxHp;
+		m_startStep = EnStartStep::Body;
+		return false;	// 続きは次のフレーム
+	case EnStartStep::Body:
+		// 体力があるキャラは倒されて消え、湧き直すこともある。レイトレの世界は作るたび・消すたびに重いので入れない
+		if (m_param->hasHealth)
+		{
+			m_modelRender.SetRaytracingWorld(false);
+		}
 
-	m_modelRender.SetScale(Vector3(body.modelScale, body.modelScale, body.modelScale));
+		if (m_animation)
+		{
+			LoadTimer t("Chara::InitCharacter");
+			// アニメーションがあるキャラ: vector ごと渡す
+			InitCharacter(modelPath, m_animation->GetClips(), body.radius, body.height, m_startPosition);
+			m_animation->SetModel(m_modelRender);
+		}
+		else
+		{
+			LoadTimer t("Chara::InitCharacter");
+			// アニメーションがないキャラ（今の敵）
+			InitCharacter(modelPath, body.radius, body.height, m_startPosition);
+		}
 
-	if (m_param->hasHands)
-	{
-		LoadTimer t("Chara::Hands");
-		m_handBones = std::make_unique<HandBones>();
-		m_handBones->Init(m_modelRender, m_param->hands);
-	}
+		m_modelRender.SetScale(Vector3(body.modelScale, body.modelScale, body.modelScale));
 
-	{
-		LoadTimer t("Chara::State");
-		// 最初の状態に切り替えるとアニメーションも切り替わるので、アニメーションの準備の後に呼ぶ
-		InitState();
+		if (m_param->hasHands)
+		{
+			LoadTimer t("Chara::Hands");
+			m_handBones = std::make_unique<HandBones>();
+			m_handBones->Init(m_modelRender, m_param->hands);
+		}
 
-		InitAbilities();
-	}
+		{
+			LoadTimer t("Chara::State");
+			// 最初の状態に切り替えるとアニメーションも切り替わるので、アニメーションの準備の後に呼ぶ
+			InitState();
 
-	// 銃の見た目は、銃を持っていて、握る手の骨がわかるキャラだけ
-	if (HasGun() && m_handBones)
-	{
-		LoadTimer t("Chara::Gun");
-		m_gunModel = std::make_unique<GunModel>();
-		m_gunModel->Init();
-	}
+			InitAbilities();
+		}
+		m_startStep = EnStartStep::Parts;
+		return false;
+	case EnStartStep::Parts:
+		// 銃の見た目は、銃を持っていて、握る手の骨がわかるキャラだけ
+		if (HasGun() && m_handBones)
+		{
+			LoadTimer t("Chara::Gun");
+			m_gunModel = std::make_unique<GunModel>();
+			m_gunModel->Init();
+		}
 
-	if (m_param->hasTurret)
-	{
-		LoadTimer t("Chara::Turret");
-		m_turretModel = std::make_unique<TurretModel>();
-		m_turretModel->Init(m_param->turret, body.modelScale, GetPosition());
+		if (m_param->hasTurret)
+		{
+			LoadTimer t("Chara::Turret");
+			m_turretModel = std::make_unique<TurretModel>();
+			m_turretModel->Init(m_param->turret, body.modelScale, GetPosition());
+			if (m_param->hasOutline)
+			{
+				m_turretModel->InitOutline(m_param->outline);
+			}
+		}
+
 		if (m_param->hasOutline)
 		{
-			m_turretModel->InitOutline(m_param->outline);
+			LoadTimer t("Chara::Outline");
+			m_outline = std::make_unique<CharacterOutline>();
+			m_outline->Init(modelPath, m_param->outline);
 		}
+		break;
 	}
-
-	if (m_param->hasOutline)
-	{
-		LoadTimer t("Chara::Outline");
-		m_outline = std::make_unique<CharacterOutline>();
-		m_outline->Init(modelPath, m_param->outline);
-	}
-
 	return true;
 }
 

@@ -195,6 +195,16 @@ private:
 	void AddStateById(const EnCharacterState id);
 
 private:
+	/** Start を何フレームかに分けるための段階（1 フレームに 1 段ずつ。モデルの準備が重いので、ほかと重ねない） */
+	enum class EnStartStep : int
+	{
+		Animation,	///< アニメーション（モデルに渡すので先）
+		Body,		///< モデル・大きさ・手の骨・State・能力
+		Parts,		///< 銃・砲台・輪郭の見た目
+	};
+	EnStartStep m_startStep = EnStartStep::Animation;	///< Start で、次にやる段
+
+private:
 	static constexpr float MOVE_INPUT_THRESHOLD = 0.001f;						///< スティックを倒したとみなす境目（長さの2乗）
 	static constexpr float HIDDEN_HEIGHT = -100000.0f;							///< 隠している間の、当たり判定の体の高さ（床のずっと下）
 	static constexpr int COOLDOWN_NUM = static_cast<int>(EnCooldown::Num);		///< 待ち時間の種類の数

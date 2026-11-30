@@ -3,21 +3,21 @@
 #include <atomic>
 
 /**
- * ゲームで使う重い tkm を、別スレッドで先に読んでおく係
- * タイトルの間に読み、ゲームを作る直前にバンクへ登録する（ゲームを作るときは、バンクから借りるだけになる）
- * 読んでいる間は、メインスレッドで tkm を読まない（ModelRender を作らない）
- * TkmFile::Load がテクスチャのバンクに登録するので、2 つのスレッドから同時に触ると壊れるため
+ * ゲームで使うもの（調整用の値の JSON と、重い tkm）を、別スレッドで先に読んでおく係
+ * タイトルの間に読み、ゲームを作る直前に tkm をバンクへ登録する（ゲームを作るときは、バンクから借りるだけになる）
+ * 読んでいる間は、メインスレッドで tkm を読まない（ModelRender を作らない）。nsGameParam::Get() も使わない
+ * TkmFile::Load がテクスチャのバンクに登録し、nsGameParam::Load が値を書き換えるので、2 つのスレッドから同時に触ると壊れるため
  */
-class TkmPrefetcher
+class GamePrefetcher
 {
 public:
 	/** 読み終わる前に消えるときは、読み終わるまで待つ（スレッドを残したまま消えると落ちるため） */
-	~TkmPrefetcher();
+	~GamePrefetcher();
 
 public:
 	/**
 	 * 別スレッドで読み始める。タイトルのモデルを作り終えてから呼ぶ
-	 * もう全部バンクにあるとき（2 回目以降のタイトル）は、何も読まずに終わったことにする
+	 * JSON は毎回読む（ゲームを始めるたびに最新の値にするため）。tkm がもう全部バンクにあるとき（2 回目以降のタイトル）は、tkm は読まない
 	 */
 	void Start();
 	/** 全部読み終わったか */
@@ -35,6 +35,7 @@ private:
 	bool IsAllInBank() const;
 
 private:
+	bool m_isTkmNeeded = false;							///< tkm を読むかどうか。Start（メインスレッド）で決める。スレッドからバンクを見ないため
 	std::vector<std::unique_ptr<TkmFile>> m_tkmFiles;	///< 読んだ tkm（PREFETCH_TKM_PATHS と同じ順）。バンクに登録するまでは、ここが持ち主
 	std::thread m_thread;								///< 読み込み用のスレッド
 	std::atomic<bool> m_isDone = false;					///< 全部読み終わったか（別スレッドが書き、メインスレッドが読む）

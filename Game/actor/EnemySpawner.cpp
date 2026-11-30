@@ -118,3 +118,17 @@ bool EnemySpawner::SpawnNext()
 	}
 	return m_nextSpawnIndex >= static_cast<int>(m_spawns.size());
 }
+
+bool EnemySpawner::IsAllStarted() const
+{
+	for (const Spawn& spawn : m_spawns)
+	{
+		const BattleCharacter* enemy = spawn.enemy.Get();
+		// まだ出していない（nullptr）か、Start が終わっていなければ false
+		if (enemy == nullptr || !enemy->IsStart())
+		{
+			return false;
+		}
+	}
+	return true;
+}

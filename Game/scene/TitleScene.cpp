@@ -216,7 +216,7 @@ bool TitleScene::Start()
 		m_diveDigits[i].SetText(text);
 	}
 
-	// ゲームで使う重い tkm を、裏で読み始める
+	// ゲームで使う JSON と重い tkm を、裏で読み始める
 	// タイトルのモデル（InitModels）を作り終えてから始める（tkm を 2 つのスレッドで同時に読まないため）
 	m_prefetcher.Start();
 
