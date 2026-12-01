@@ -11,7 +11,7 @@ namespace
 	 */
 	const char* PREFETCH_TKM_PATHS[] =
 	{
-		"Assets/modelData/player/medea.tkm",			///< 2.7 秒
+		"Assets/modelData/player/hero.tkm",				///< 2.7 秒
 		"Assets/modelData/enemy/aegis.tkm",				///< 0.6 秒
 		"Assets/modelData/player/gun.tkm",				///< 0.4 秒
 		"Assets/modelData/enemy/crawler.tkm",			///< 0.1 秒
