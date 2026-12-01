@@ -77,16 +77,23 @@ void GameCamera::UpdateSpeedRate()
 	m_speedRate = Math::Lerp(lerpRate, m_speedRate, rate);
 	const float angle = Math::Lerp(m_speedRate, m_param.viewAngleNormal, m_param.viewAngleMax);
 
-	// Lv が上がった瞬間に一気に広げ、はじめ速く後でゆっくり戻す（下がったときも覚え直す）
+	// Lv が上がった瞬間に一気に広げ、はじめ速く後でゆっくり戻す。下がった瞬間は狭めて、減速したのを伝える
 	const int level = m_player->GetSpeedSystem().GetLevel();
 	if (level > m_lastLevel)
 	{
 		m_kickTimer = m_param.levelUpKickTime;
 	}
+	else if (level < m_lastLevel)
+	{
+		m_downKickTimer = m_param.levelDownKickTime;
+	}
 	m_lastLevel = level;
 	m_kickTimer = max(m_kickTimer - g_gameTime->GetFrameDeltaTime(), 0.0f);
 	const float kickRate = (m_param.levelUpKickTime > 0.0f) ? m_kickTimer / m_param.levelUpKickTime : 0.0f;
 	const float kick = m_param.levelUpViewAngleKick * kickRate * kickRate;
+	m_downKickTimer = max(m_downKickTimer - g_gameTime->GetFrameDeltaTime(), 0.0f);
+	const float downKickRate = (m_param.levelDownKickTime > 0.0f) ? m_downKickTimer / m_param.levelDownKickTime : 0.0f;
+	const float downKick = m_param.levelDownViewAngleKick * downKickRate * downKickRate;
 
 	// 敵を倒した瞬間にも、Lv アップより弱く短く広げる（殻が割れて「抜けた」感じを出す）
 	const int defeatCount = m_player->GetDefeatCount();
@@ -99,7 +106,7 @@ void GameCamera::UpdateSpeedRate()
 	const float defeatKickRate = (m_param.defeatKickTime > 0.0f) ? m_defeatKickTimer / m_param.defeatKickTime : 0.0f;
 	const float defeatKick = m_param.defeatViewAngleKick * defeatKickRate * defeatKickRate;
 
-	const float viewAngle = angle + kick + defeatKick;
+	const float viewAngle = angle + kick + defeatKick + downKick;
 
 	g_camera3D->SetViewAngle(Math::DegToRad(viewAngle));
 }

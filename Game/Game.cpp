@@ -432,6 +432,7 @@ void Game::Reset()
 	m_hud.Reset();
 	m_defeatFlash.Reset();
 	m_defeatBurst.Reset();
+	m_levelUpFlash.Reset();
 	m_goalTimer = 0.0f;
 	m_enemySpawner.Reset();
 }

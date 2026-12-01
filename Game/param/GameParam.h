@@ -199,6 +199,8 @@ struct CameraParam
 	float shoulderSwapTime = 0.0f;		///< カメラを反対の肩へ移しきるまでの秒数（0 で一瞬）
 	float defeatViewAngleKick = 0.0f;	///< 敵を倒した瞬間に、視野角を広げる量（度。Lv アップより弱く）
 	float defeatKickTime = 0.0f;		///< 撃破で広げた視野角が戻るまでの時間（秒）
+	float levelDownViewAngleKick = 0.0f;	///< 速度 Lv が下がった瞬間に、視野角を変える量（度。マイナスで狭める）
+	float levelDownKickTime = 0.0f;		///< Lv ダウンで変えた視野角が戻るまでの時間（秒）
 };
 
 /** 重力の値（gravity.json） */

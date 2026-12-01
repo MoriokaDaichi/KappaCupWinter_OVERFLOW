@@ -23,5 +23,7 @@
   "wallRunRollRate": 8.0,
   "shoulderSwapTime": 0.1,
   "defeatViewAngleKick": 3.0,
-  "defeatKickTime": 0.25
+  "defeatKickTime": 0.25,
+  "levelDownViewAngleKick": -4.0,
+  "levelDownKickTime": 0.35
 }

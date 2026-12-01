@@ -51,6 +51,7 @@ private:
 	float m_kickTimer = 0.0f;				///< Lv アップで広げた視野角が戻るまでの残り時間（秒）
 	int m_lastLevel = 0;					///< 前のフレームの速度 Lv（上がった瞬間を知るため）
 	float m_defeatKickTimer = 0.0f;			///< 撃破で広げた視野角が戻るまでの残り時間（秒）
+	float m_downKickTimer = 0.0f;			///< Lv ダウンで狭めた視野角が戻るまでの残り時間（秒）
 	int m_lastDefeatCount = 0;				///< 前のフレームで見た、倒した回数（倒した瞬間を知るため）
 	float m_pivotY = 0.0f;					///< 注視点の高さ。プレイヤーの高さを少し遅れて追う
 	int m_lastWarpCount = 0;				///< 前のフレームで見たワープの回数

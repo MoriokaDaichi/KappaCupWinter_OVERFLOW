@@ -25,8 +25,8 @@ public:
 	bool InitNextPart();
 	/** 案内を進め、タイムを進める。タイムは巨大ファイアウォールを突破したら止める（毎フレーム Game の Update から呼ぶ） */
 	void Update();
-	/** タイムを 0 に戻し、案内を最初からにする（最初からやり直すとき） */
-	void Reset() { m_time = 0.0f; m_levelTimeSum = 0.0f; m_historyTimer = 0.0f; m_levelHistory.clear(); m_tutorial.Reset(); m_hitMarker.Reset(); }
+	/** タイムを 0 に戻し、案内を最初からにし、メーターの Lv の演出を止める（最初からやり直すとき） */
+	void Reset() { m_time = 0.0f; m_levelTimeSum = 0.0f; m_historyTimer = 0.0f; m_levelHistory.clear(); m_tutorial.Reset(); m_hitMarker.Reset(); m_speedMeter.Reset(); }
 	/** 経過時間（秒）を返す。突破したら止まるので、クリアのタイムになる（リザルトに渡す） */
 	float GetTime() const { return m_time; }
 	/** タイムが進んでいた間の、速度 Lv の平均を返す（リザルトのランクに使う） */
