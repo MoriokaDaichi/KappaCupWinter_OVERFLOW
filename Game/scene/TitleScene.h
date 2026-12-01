@@ -46,6 +46,8 @@ private:
 	void DrawFloatingDigits();
 	/** ダイブ中に、真ん中から外へ飛んでいく数字を描く */
 	void DrawDiveDigits();
+	/** ダイブ中に落ちていく主人公の絵を描く。progress はダイブの進み（0〜1） */
+	void DrawDiveHero(RenderContext& rc, const float progress);
 
 private:
 	static constexpr int CODE_LINE_NUM = 8;				///< 画面の中のコードの行の数（上に 4 行、下に 4 行）
@@ -80,6 +82,11 @@ private:
 	static constexpr float KEY_Y = -500.0f;				///< キーボードの案内の位置
 	static constexpr float FLOAT_DIGIT_HEIGHT = 30.0f;	///< 浮かぶ数字の高さ
 	static constexpr float DIVE_DIGIT_HEIGHT = 40.0f;	///< ダイブ中の数字の高さ
+	static constexpr float DIVE_HERO_SIZE = 360.0f;		///< ダイブ中に落ちていく主人公の絵の大きさ（ピクセル。画像は 512 x 512 で、体は 9 割くらい）
+	static constexpr float DIVE_HERO_START_SCALE = 0.55f;	///< 落ち始めの大きさ（だんだん近づいて大きくなる）
+	static constexpr float DIVE_HERO_END_SCALE = 1.1f;		///< 落ち終わりの大きさ
+	static constexpr float DIVE_HERO_SWAY_SPEED = 2.0f;		///< ゆらゆら回る速さ（ラジアン / 秒）
+	static constexpr float DIVE_HERO_SWAY_ANGLE = 0.25f;	///< ゆらゆら回る角度（ラジアン）
 	static constexpr float CAMERA_VIEW_ANGLE = 34.5f;	///< カメラの縦の視野角（度）。端末の画面が、画面の高さの 6 割くらいに映る
 	static constexpr float CAMERA_NEAR = 1.0f;			///< カメラの手前の切り口（端末は目の前 40 なので、ゲームより近くまで描く）
 	static constexpr float CAMERA_FAR = 2000.0f;		///< カメラの奥の切り口（背景の板は 500 先）
@@ -117,6 +124,7 @@ private:
 	std::array<std::string, CODE_LINE_NUM> m_codeText;	///< コードの行の、全部打ち終わったときの文字
 	SpriteRender m_logo;				///< ロゴの本番の版（logo_final.DDS。画像生成 AI で作り、D:\my\05_Assets\02_OVERFLOW\logo\ai の black_to_alpha.py で黒を透明にした）
 	SpriteRender m_logoGlitch;			///< ロゴのグリッチ版（logo_glitch.DDS。作り方は同じ）
+	SpriteRender m_diveHero;			///< ダイブ中に落ちていく主人公の後ろ姿（dive_hero.DDS。D:\my\05_Assets\02_OVERFLOW\title\dive_chibi.py で作った）
 	HudText m_press;					///< 「> PRESS START_」
 	HudText m_key;						///< キーボードの案内
 	std::array<HudText, FLOAT_DIGIT_NUM> m_floatDigits;	///< 端末のまわりに浮かぶ数字

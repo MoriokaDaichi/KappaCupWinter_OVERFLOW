@@ -194,6 +194,7 @@ bool TitleScene::Start()
 
 	m_logo.Init("Assets/sprite/title/logo_final.DDS", LOGO_WIDTH, LOGO_HEIGHT);
 	m_logoGlitch.Init("Assets/sprite/title/logo_glitch.DDS", LOGO_WIDTH, LOGO_HEIGHT);
+	m_diveHero.Init("Assets/sprite/title/dive_hero.DDS", DIVE_HERO_SIZE, DIVE_HERO_SIZE);
 
 	const char* press = "> PRESS START_";
 	m_press.Init(static_cast<int>(strlen(press)), PRESS_HEIGHT, HudText::Align::Center);
@@ -404,13 +405,28 @@ void TitleScene::DrawDiveDigits()
 	}
 }
 
+void TitleScene::DrawDiveHero(RenderContext& rc, const float progress)
+{
+	// 画面の真ん中で、だんだん近づき（大きくなり）、ゆらゆら回る（前は titleDive.fx が影の形で描いていた動きと同じ）
+	const float scale = DIVE_HERO_START_SCALE + (DIVE_HERO_END_SCALE - DIVE_HERO_START_SCALE) * progress;
+	Quaternion rotation;
+	rotation.SetRotationZ(sinf(m_time * DIVE_HERO_SWAY_SPEED) * DIVE_HERO_SWAY_ANGLE);
+	m_diveHero.SetPosition(Vector3::Zero);
+	m_diveHero.SetScale(Vector3(scale, scale, 1.0f));
+	m_diveHero.SetRotation(rotation);
+	m_diveHero.Update();
+	m_diveHero.Draw(rc);
+}
+
 void TitleScene::Render(RenderContext& rc)
 {
 	if (m_phase == Phase::Dive || m_phase == Phase::Leave)
 	{
-		const float progress = min(m_phaseTime / DIVE_TIME, 1.0f);
-		m_dive.Update(Vector2::Zero, Vector4::White, m_phase == Phase::Leave ? 1.0f : progress);
+		const float progress = (m_phase == Phase::Leave) ? 1.0f : min(m_phaseTime / DIVE_TIME, 1.0f);
+		m_dive.Update(Vector2::Zero, Vector4::White, progress);
 		m_dive.Draw();
+		// 2D は描く予約をした順に重なる: 通路 → 主人公 → 手前へ飛んでくる数字
+		DrawDiveHero(rc, progress);
 		DrawDiveDigits();
 		return;
 	}
