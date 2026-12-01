@@ -26,11 +26,16 @@ public:
 	/** 案内を進め、タイムを進める。タイムは巨大ファイアウォールを突破したら止める（毎フレーム Game の Update から呼ぶ） */
 	void Update();
 	/** タイムを 0 に戻し、案内を最初からにする（最初からやり直すとき） */
-	void Reset() { m_time = 0.0f; m_levelTimeSum = 0.0f; m_tutorial.Reset(); m_hitMarker.Reset(); }
+	void Reset() { m_time = 0.0f; m_levelTimeSum = 0.0f; m_historyTimer = 0.0f; m_levelHistory.clear(); m_tutorial.Reset(); m_hitMarker.Reset(); }
 	/** 経過時間（秒）を返す。突破したら止まるので、クリアのタイムになる（リザルトに渡す） */
 	float GetTime() const { return m_time; }
 	/** タイムが進んでいた間の、速度 Lv の平均を返す（リザルトのランクに使う） */
 	float GetAverageLevel() const { return (m_time > 0.0f) ? m_levelTimeSum / m_time : 1.0f; }
+	/**
+	 * タイムが進んでいた間の速度 Lv を、HISTORY_INTERVAL 秒ごとに記録したものを返す（リザルトの速度グラフに使う）
+	 * 値は Lv に針の割合を足したもの（Lv2 の針が半分なら 2.5。振り切ると 6）
+	 */
+	const std::vector<float>& GetLevelHistory() const { return m_levelHistory; }
 	/** 全部を描く（毎フレーム Game の Render から呼ぶ。全員が動いた後の位置に出すため） */
 	void Draw(RenderContext& rc);
 
@@ -74,12 +79,15 @@ private:
 	static constexpr float SIGNAL_LOST_SHAKE_STEPS = 40.0f;	///< 「SIGNAL LOST」を震わせる回数（出ている間の合計）
 	static constexpr float SIGNAL_LOST_GHOST = 6.0f;	///< 後ろに重ねる暗い赤の文字のずれ（ピクセル）
 	static constexpr int CHECKPOINT_LENGTH = 5;			///< チェックポイントの文字数（10/10 まで）
+	static constexpr float HISTORY_INTERVAL = 0.25f;	///< 速度 Lv を記録する間隔（秒）。5 分で 1200 個
 
 	const BattleCharacter* m_player = nullptr;			///< 見るプレイヤー（借りているだけ）
 	const Checkpoint* m_checkpoint = nullptr;			///< 今のチェックポイントを聞く相手（借りているだけ）
 	const GiantFirewall* m_giantFirewall = nullptr;		///< 突破したかを聞く相手（借りているだけ）
 	float m_time = 0.0f;								///< 経過時間（秒）。突破したら止まる
 	float m_levelTimeSum = 0.0f;						///< 速度 Lv × 経過時間 の合計（タイムで割ると平均の Lv）
+	float m_historyTimer = 0.0f;						///< 前に速度 Lv を記録してからの秒数
+	std::vector<float> m_levelHistory;					///< HISTORY_INTERVAL 秒ごとの速度 Lv（針の割合を足したもの）
 
 	SpeedMeter m_speedMeter;							///< 右下のスピードメーター
 	TutorialHud m_tutorial;								///< 上のほうの案内

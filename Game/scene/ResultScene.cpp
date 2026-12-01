@@ -30,6 +30,35 @@ namespace
 		}
 	}
 
+	constexpr float SECONDS_PER_MINUTE = 60.0f;		///< 1 分の秒数
+	constexpr int TEXT_BUFFER_SIZE = 32;			///< 数字を文字にするときの入れ物の大きさ（HudText の 1 行の上限と同じ）
+
+	/** タイム（秒）を「00:00.00」の文字にする */
+	std::string MakeTimeText(const float time)
+	{
+		const int minutes = static_cast<int>(time / SECONDS_PER_MINUTE);
+		const float seconds = time - minutes * SECONDS_PER_MINUTE;
+		char text[TEXT_BUFFER_SIZE];
+		sprintf_s(text, "%02d:%05.2f", minutes, seconds);
+		return text;
+	}
+
+	/** 速度 Lv を「LV 0.0」の文字にする */
+	std::string MakeLevelText(const float level)
+	{
+		char text[TEXT_BUFFER_SIZE];
+		sprintf_s(text, "LV %.1f", level);
+		return text;
+	}
+
+	/** 倒した数を文字にする */
+	std::string MakeDefeatText(const int defeatCount)
+	{
+		char text[TEXT_BUFFER_SIZE];
+		sprintf_s(text, "%d", defeatCount);
+		return text;
+	}
+
 	/** text の長さで HudText を作って、文字と色を入れる */
 	void InitText(HudText& hudText, const char* text, const float height, const HudText::Align align, const Vector4& color)
 	{
@@ -39,11 +68,12 @@ namespace
 	}
 }
 
-void ResultScene::SetResult(const float clearTime, const float averageLevel, const int defeatCount)
+void ResultScene::SetResult(const float clearTime, const float averageLevel, const int defeatCount, const std::vector<float>& levelHistory)
 {
 	m_clearTime = clearTime;
 	m_averageLevel = averageLevel;
 	m_defeatCount = defeatCount;
+	m_graph.SetHistory(levelHistory, clearTime);
 }
 
 char ResultScene::CalcRank() const
@@ -61,6 +91,39 @@ char ResultScene::CalcRank() const
 	if (score >= param.rankA) { return 'A'; }
 	if (score >= param.rankB) { return 'B'; }
 	return 'C';
+}
+
+float ResultScene::CalcCountRate(const int row) const
+{
+	const float appearTime = FIRST_ROW_TIME + ROW_INTERVAL * row;
+	const float rate = max(0.0f, min((m_time - appearTime) / COUNT_TIME, 1.0f));
+	// 終わりに近いほどゆっくりにする（ease-out。1 - (1 - rate)^3）。最後に数字が落ち着いて見える
+	const float rest = 1.0f - rate;
+	return 1.0f - rest * rest * rest;
+}
+
+void ResultScene::UpdateCountUp()
+{
+	// 行の数え上げの最終の値の文字数は、Start で作った HudText の長さ（途中の値はそれより長くならない）
+	m_timeValue.SetText(MakeTimeText(m_clearTime * CalcCountRate(0)).c_str());
+	m_levelValue.SetText(MakeLevelText(MIN_LEVEL + (m_averageLevel - MIN_LEVEL) * CalcCountRate(1)).c_str());
+	// 0.5 を足して四捨五入する（最後に必ず倒した数ちょうどになるように）
+	m_defeatValue.SetText(MakeDefeatText(static_cast<int>(m_defeatCount * CalcCountRate(2) + 0.5f)).c_str());
+
+	// 数え終わった行があれば、音を鳴らす（同じフレームに何行終わっても 1 回）
+	int countedRows = 0;
+	for (int row = 0; row < ROW_COUNT; row++)
+	{
+		if (m_time >= FIRST_ROW_TIME + ROW_INTERVAL * row + COUNT_TIME)
+		{
+			countedRows++;
+		}
+	}
+	if (countedRows > m_countedRows)
+	{
+		m_countedRows = countedRows;
+		nsSound::Play(EnSound::Hit);
+	}
 }
 
 bool ResultScene::Start()
@@ -84,20 +147,14 @@ bool ResultScene::Start()
 	InitText(m_defeatLabel, "DEFEATS", LABEL_HEIGHT, HudText::Align::Left, LABEL_COLOR);
 	InitText(m_rankLabel, "RANK", RANK_LABEL_HEIGHT, HudText::Align::Center, GOLD_COLOR);
 	InitText(m_press, "PRESS [A] TITLE", PRESS_HEIGHT, HudText::Align::Center, PRESS_COLOR);
+	InitText(m_graphLabel, "SPEED LV", LABEL_HEIGHT, HudText::Align::Left, LABEL_COLOR);
 
-	const int minutes = static_cast<int>(m_clearTime / SECONDS_PER_MINUTE);
-	const float seconds = m_clearTime - minutes * SECONDS_PER_MINUTE;
-	char timeText[32];
-	sprintf_s(timeText, "%02d:%05.2f", minutes, seconds);
-	InitText(m_timeValue, timeText, VALUE_HEIGHT, HudText::Align::Right, VALUE_COLOR);
+	// 値は最終の値で作る（HudText の文字数がその長さになる。数え上げの途中の文字は UpdateCountUp で入れ直す）
+	InitText(m_timeValue, MakeTimeText(m_clearTime).c_str(), VALUE_HEIGHT, HudText::Align::Right, VALUE_COLOR);
+	InitText(m_levelValue, MakeLevelText(m_averageLevel).c_str(), VALUE_HEIGHT, HudText::Align::Right, VALUE_COLOR);
+	InitText(m_defeatValue, MakeDefeatText(m_defeatCount).c_str(), VALUE_HEIGHT, HudText::Align::Right, VALUE_COLOR);
 
-	char levelText[32];
-	sprintf_s(levelText, "LV %.1f", m_averageLevel);
-	InitText(m_levelValue, levelText, VALUE_HEIGHT, HudText::Align::Right, VALUE_COLOR);
-
-	char defeatText[16];
-	sprintf_s(defeatText, "%d", m_defeatCount);
-	InitText(m_defeatValue, defeatText, VALUE_HEIGHT, HudText::Align::Right, VALUE_COLOR);
+	m_graph.Init(VALUE_RIGHT_X - GRAPH_LEFT_X, GRAPH_HEIGHT);
 
 	const char rankText[2] = { m_rank, '\0' };
 	InitText(m_rankLetter, rankText, RANK_LETTER_HEIGHT, HudText::Align::Center, RankColor(m_rank));
@@ -111,6 +168,15 @@ void ResultScene::Update()
 	input.Update();
 	m_time += g_gameTime->GetFrameDeltaTime();
 
+	const bool isDecide = input.IsTrigger(EnInputAction::Jump) || input.IsTrigger(EnInputAction::Pause);
+	// 演出の途中で押したら、ランクを押すところまで飛ばす（何度も遊ぶ人を待たせないため。数え終わりの音は鳴らさない）
+	if (isDecide && m_time < RANK_TIME)
+	{
+		m_time = RANK_TIME;
+		m_countedRows = ROW_COUNT;
+	}
+	UpdateCountUp();
+
 	// ランクを押した瞬間に音を鳴らす（押したことが耳でも分かるように）
 	if (!m_isStamped && m_time >= RANK_TIME + STAMP_TIME)
 	{
@@ -119,7 +185,7 @@ void ResultScene::Update()
 	}
 
 	const bool canInput = m_time >= INPUT_TIME;
-	if (!m_isLeaving && canInput && (input.IsTrigger(EnInputAction::Jump) || input.IsTrigger(EnInputAction::Pause)))
+	if (!m_isLeaving && canInput && isDecide)
 	{
 		m_isLeaving = true;
 		if (m_fade != nullptr)
@@ -160,6 +226,17 @@ void ResultScene::Render(RenderContext& rc)
 	DrawRow(m_timeLabel, m_timeValue, ROW_TOP_Y, FIRST_ROW_TIME);
 	DrawRow(m_levelLabel, m_levelValue, ROW_TOP_Y - ROW_SPACING, FIRST_ROW_TIME + ROW_INTERVAL);
 	DrawRow(m_defeatLabel, m_defeatValue, ROW_TOP_Y - ROW_SPACING * 2.0f, FIRST_ROW_TIME + ROW_INTERVAL * 2.0f);
+
+	// 速度グラフ: 左から右へ線を伸ばす（終わりに近いほどゆっくり）
+	if (m_time >= GRAPH_TIME)
+	{
+		const float drawRate = min((m_time - GRAPH_TIME) / GRAPH_DRAW_TIME, 1.0f);
+		const float rest = 1.0f - drawRate;
+		m_graphLabel.SetPosition(Vector2(LEFT_X, GRAPH_LABEL_Y));
+		m_graphLabel.Draw();
+		m_graph.Update(Vector2((GRAPH_LEFT_X + VALUE_RIGHT_X) * 0.5f, GRAPH_Y), 1.0f - rest * rest);
+		m_graph.Draw();
+	}
 
 	// ランク: 大きいところから縮んで押され、押した瞬間に枠が白く光る
 	if (m_time >= RANK_TIME)

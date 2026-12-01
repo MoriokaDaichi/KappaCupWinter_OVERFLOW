@@ -213,7 +213,7 @@ void Game::UpdateLeave()
 	if (m_leaveTo == LEAVE_TO_RESULT)
 	{
 		ResultScene* result = NewGO<ResultScene>(0, "result");
-		result->SetResult(m_hud.GetTime(), m_hud.GetAverageLevel(), m_player->GetDefeatCount());
+		result->SetResult(m_hud.GetTime(), m_hud.GetAverageLevel(), m_player->GetDefeatCount(), m_hud.GetLevelHistory());
 	}
 	else
 	{

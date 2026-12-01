@@ -222,6 +222,9 @@
     <ClCompile Include="scene\ResultScene.cpp">
       <Filter>scene</Filter>
     </ClCompile>
+    <ClCompile Include="scene\ResultSpeedGraph.cpp">
+      <Filter>scene</Filter>
+    </ClCompile>
     <ClCompile Include="hud\JapaneseText.cpp">
       <Filter>hud</Filter>
     </ClCompile>
@@ -455,6 +458,9 @@
       <Filter>scene</Filter>
     </ClInclude>
     <ClInclude Include="scene\ResultScene.h">
+      <Filter>scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\ResultSpeedGraph.h">
       <Filter>scene</Filter>
     </ClInclude>
     <ClInclude Include="hud\JapaneseText.h">

@@ -290,6 +290,7 @@
     <ClCompile Include="hud\LevelUpFlash.cpp" />
     <ClCompile Include="hud\JapaneseText.cpp" />
     <ClCompile Include="scene\ResultScene.cpp" />
+    <ClCompile Include="scene\ResultSpeedGraph.cpp" />
     <ClCompile Include="scene\TitleScene.cpp" />
     <ClCompile Include="scene\MenuSelector.cpp" />
     <ClCompile Include="scene\Fade.cpp" />
@@ -373,6 +374,7 @@
     <ClInclude Include="scene\SceneExposure.h" />
     <ClInclude Include="hud\JapaneseText.h" />
     <ClInclude Include="scene\ResultScene.h" />
+    <ClInclude Include="scene\ResultSpeedGraph.h" />
     <ClInclude Include="scene\TitleScene.h" />
     <ClInclude Include="scene\MenuSelector.h" />
     <ClInclude Include="scene\Fade.h" />

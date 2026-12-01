@@ -106,7 +106,16 @@ void Hud::Update()
 	}
 	const float dt = g_gameTime->GetFrameDeltaTime();
 	m_time += dt;
-	m_levelTimeSum += static_cast<float>(m_player->GetSpeedSystem().GetLevel()) * dt;
+	const SpeedSystem& speedSystem = m_player->GetSpeedSystem();
+	m_levelTimeSum += static_cast<float>(speedSystem.GetLevel()) * dt;
+
+	// リザルトの速度グラフ用に、一定の間隔で記録する（Lv の中の針の位置まで入れて、なめらかな線にする）
+	m_historyTimer += dt;
+	if (m_historyTimer >= HISTORY_INTERVAL)
+	{
+		m_historyTimer -= HISTORY_INTERVAL;
+		m_levelHistory.push_back(static_cast<float>(speedSystem.GetLevel()) + speedSystem.GetLevelRate());
+	}
 }
 
 void Hud::Draw(RenderContext& rc)
