@@ -3,6 +3,7 @@
 #include "hud/HudText.h"
 
 class BattleCharacter;
+class SpeedSystem;
 
 /**
  * 画面右下の 4 分円のスピードメーター。針は今の Lv の中の進み具合で、振り切ると Lv が上がって根元に戻る
@@ -30,6 +31,8 @@ private:
 	void CheckLevelChange(const int level);
 	/** Lv アップの衝撃波を描く（メーターより先に描いて、メーターの下に敷く） */
 	void DrawShockwave(const Vector2& corner);
+	/** 外の縁から立ちのぼる炎を描く（メーターより先に描いて、メーターの下に敷く）。速いほど高く濃い */
+	void DrawFlame(const Vector2& corner, const SpeedSystem& speed, const float dt);
 	/** Lv の数字を描く。変わった直後は、古い数字と新しい数字を入れ替えながら左右にずらす（グリッチ） */
 	void DrawLevel(const int level, const Vector2& levelPos, const float pulse);
 
@@ -44,6 +47,8 @@ private:
 	static constexpr float GLITCH_GHOST = 10.0f;		///< 後ろに重ねる色ずれの数字のずれ（ピクセル）
 	static constexpr float LEVEL_UP_POP = 0.45f;		///< Lv アップの瞬間に数字を大きくする量（1 に足す）
 	static constexpr float SHOCK_TIME = 0.6f;			///< Lv アップの衝撃波が広がりきるまでの秒数
+	static constexpr float FLAME_PLATE_RATE = 1.5f;		///< 炎の板の大きさ（メーターの大きさに対する割合。hudMeterFlame.fx の PLATE_RATE と同じ）
+	static constexpr float FLAME_OVERDRIVE_RATE = 6.0f;	///< 炎が OVERDRIVE の色へ近づく速さ（1 秒あたりに差を縮める割合）
 	static constexpr float SHOCK_SIZE = 3200.0f;		///< 衝撃波の板の大きさ（ピクセル。半分が広がりきったときの半径。画面の左上まで届く）
 	static constexpr float METER_SIZE = 420.0f;			///< メーターの大きさ（4 分円の半径。ピクセル）
 	static constexpr float SCREEN_MARGIN = 24.0f;		///< 画面の端からの空き（ピクセル）
@@ -71,6 +76,9 @@ private:
 	float m_shockTimer = 0.0f;							///< 衝撃波が広がりきるまでの残り時間（秒）
 	HudShape m_meter;									///< 縁・目盛り・針・内側の丸い計器（Assets/shader/hudSpeedMeter.fx）
 	HudShape m_shockwave;								///< Lv アップの衝撃波（Assets/shader/hudShockwave.fx）
+	HudShape m_flame;									///< 外の縁から立ちのぼる炎（Assets/shader/hudMeterFlame.fx）
+	float m_flameStrength = 0.0f;						///< 炎の強さ（0〜1。速さの目標へゆっくり近づける）
+	float m_flameOverdrive = 0.0f;						///< 炎を OVERDRIVE の色にする割合（0〜1）
 	HudText m_levelText;								///< Lv の数字
 	HudText m_levelGhost;								///< Lv の数字の後ろに重ねる色ずれ（グリッチの間だけ）
 	HudText m_labelText;								///< 「Lv」の文字（OVERDRIVE 中は「OVERDRIVE」）。Lv の数字の左に右端をそろえて出す

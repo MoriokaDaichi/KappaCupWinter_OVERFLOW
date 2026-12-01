@@ -124,6 +124,7 @@ void Game::Update()
 	m_levelUpFlash.Update();
 	m_defeatFlash.Update();
 	m_defeatBurst.Update();
+	m_speedAura.Update();
 	// 撃破の光がメーターに届いたら、メーターを光らせて針を跳ねさせる
 	if (m_defeatBurst.IsArrived())
 	{
@@ -395,6 +396,14 @@ void Game::BuildLoadTasks()
 			return true;
 		});
 
+	// 炎のオーラ
+	m_loadTasks.push_back([this]()
+		{
+			LoadTimer timer("Effect::SpeedAura");
+			m_speedAura.Init(m_player);
+			return true;
+		});
+
 	// ポーズのメニューと、黒くする係（黒から戻すのは Begin）
 	m_loadTasks.push_back([this]()
 		{
@@ -433,6 +442,7 @@ void Game::Reset()
 	m_defeatFlash.Reset();
 	m_defeatBurst.Reset();
 	m_levelUpFlash.Reset();
+	m_speedAura.Reset();
 	m_goalTimer = 0.0f;
 	m_enemySpawner.Reset();
 }
@@ -446,6 +456,7 @@ void Game::Render(RenderContext& rc)
 	}
 
 	m_stage.Draw(rc);
+	m_speedAura.Draw(rc);
 	m_levelUpFlash.Draw(rc);
 	m_defeatFlash.Draw(rc);
 	// 殻は HUD の下、撃破の光はメーターの上に重ねる（2D は登録した順に描かれる）

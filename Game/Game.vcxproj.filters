@@ -129,6 +129,9 @@
     <ClCompile Include="effect\EffectManager.cpp">
       <Filter>effect</Filter>
     </ClCompile>
+    <ClCompile Include="effect\SpeedAura.cpp">
+      <Filter>effect</Filter>
+    </ClCompile>
     <ClCompile Include="debug\DebugManager.cpp">
       <Filter>debug</Filter>
     </ClCompile>
@@ -350,6 +353,12 @@
       <Filter>weapon</Filter>
     </ClInclude>
     <ClInclude Include="effect\EffectManager.h">
+      <Filter>effect</Filter>
+    </ClInclude>
+    <ClInclude Include="effect\SpeedFlame.h">
+      <Filter>effect</Filter>
+    </ClInclude>
+    <ClInclude Include="effect\SpeedAura.h">
       <Filter>effect</Filter>
     </ClInclude>
     <ClInclude Include="debug\DebugManager.h">

@@ -2,6 +2,7 @@
 #include "hud/SpeedMeter.h"
 
 #include "actor/BattleCharacter.h"
+#include "effect/SpeedFlame.h"
 
 namespace
 {
@@ -22,6 +23,7 @@ void SpeedMeter::Init(const BattleCharacter* player)
 	m_player = player;
 	m_meter.Init("Assets/shader/hudSpeedMeter.fx", METER_SIZE, METER_SIZE);
 	m_shockwave.Init("Assets/shader/hudShockwave.fx", SHOCK_SIZE, SHOCK_SIZE);
+	m_flame.Init("Assets/shader/hudMeterFlame.fx", METER_SIZE * FLAME_PLATE_RATE, METER_SIZE * FLAME_PLATE_RATE);
 	m_levelText.Init(LEVEL_LENGTH, LEVEL_HEIGHT, HudText::Align::Center);
 	m_levelText.SetColor(LEVEL_COLOR);
 	m_levelGhost.Init(LEVEL_LENGTH, LEVEL_HEIGHT, HudText::Align::Center);
@@ -36,6 +38,8 @@ void SpeedMeter::Reset()
 	m_pulseTimer = 0.0f;
 	m_glitchTimer = 0.0f;
 	m_shockTimer = 0.0f;
+	m_flameStrength = 0.0f;
+	m_flameOverdrive = 0.0f;
 	m_lastLevel = (m_player != nullptr) ? m_player->GetSpeedSystem().GetLevel() : 1;
 	m_oldLevel = m_lastLevel;
 }
@@ -106,6 +110,7 @@ void SpeedMeter::Draw()
 	// 衝撃波はメーターの下に敷く（2D は描く予約をした順に重なる）
 	m_shockTimer = max(m_shockTimer - dt, 0.0f);
 	DrawShockwave(Vector2(cornerX, cornerY));
+	DrawFlame(Vector2(cornerX, cornerY), speed, dt);
 
 	// 光ったら、メーター全体を光る色に染めて針を跳ねさせる（はじめ強く、すぐ消える）
 	// シェーダーには残りの割合（1 から 0）をそのまま渡し、光の強さと波の位置はシェーダーで決める
@@ -146,6 +151,24 @@ void SpeedMeter::DrawShockwave(const Vector2& corner)
 	const float progress = 1.0f - m_shockTimer / SHOCK_TIME;
 	m_shockwave.Update(corner, LEVEL_UP_COLOR, progress);
 	m_shockwave.Draw();
+}
+
+void SpeedMeter::DrawFlame(const Vector2& corner, const SpeedSystem& speed, const float dt)
+{
+	m_flameStrength = nsSpeedFlame::Follow(m_flameStrength, speed, dt);
+	const float overdriveTarget = speed.IsOverdrive() ? 1.0f : 0.0f;
+	m_flameOverdrive += (overdriveTarget - m_flameOverdrive) * min(FLAME_OVERDRIVE_RATE * dt, 1.0f);
+	if (m_flameStrength < nsSpeedFlame::HIDE_STRENGTH)
+	{
+		return;
+	}
+
+	// 板の右下の角を、メーターの右下の角（針の根元）にそろえる
+	const float plateSize = METER_SIZE * FLAME_PLATE_RATE;
+	const Vector2 center(corner.x - plateSize * 0.5f, corner.y + plateSize * 0.5f);
+	// value: 炎の強さ、value2: OVERDRIVE の色にする割合
+	m_flame.Update(center, Vector4::White, m_flameStrength, 0.0f, m_flameOverdrive);
+	m_flame.Draw();
 }
 
 void SpeedMeter::DrawLevel(const int level, const Vector2& levelPos, const float pulse)

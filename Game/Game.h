@@ -8,6 +8,7 @@
 #include "hud/LevelUpFlash.h"
 #include "hud/DefeatFlash.h"
 #include "hud/DefeatBurst.h"
+#include "effect/SpeedAura.h"
 #include "hud/PauseMenu.h"
 #include "hud/LockOnHud.h"
 #include "stage/Stage.h"
@@ -82,6 +83,7 @@ private:
 	LevelUpFlash m_levelUpFlash;		///< 速度 Lv が上がった瞬間に画面を光らせる
 	DefeatFlash m_defeatFlash;			///< 敵を倒した瞬間に画面を薄く光らせる
 	DefeatBurst m_defeatBurst;			///< プレイヤーのまわりの抵抗の殻。倒すと割れて、光がメーターへ流れる
+	SpeedAura m_speedAura;				///< プレイヤーの体を包み、後ろへなびく炎のオーラ（速いほど大きく濃い）
 	Hud m_hud;							///< タイム・チェックポイント・照準・スピードメーター・グラップルの角カッコ
 	LockOnHud m_lockOnHud;				///< マルチロックオンのドーナツ
 	DebugManager m_debugManager;		///< デバッグ画面（ImGui のパネル。F1 で隠せる）

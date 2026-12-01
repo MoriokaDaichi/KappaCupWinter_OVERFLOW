@@ -188,7 +188,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;_WINDOWS;K2_ENABLE_DEBUG_GUI;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderOutputFile>$(Platform)\$(Configuration)\$(TargetName).pch</PrecompiledHeaderOutputFile>
@@ -259,6 +259,7 @@
     <ClCompile Include="physics\Gravity.cpp" />
     <ClCompile Include="debug\DebugManager.cpp" />
     <ClCompile Include="effect\EffectManager.cpp" />
+    <ClCompile Include="effect\SpeedAura.cpp" />
     <ClCompile Include="sound\GameSound.cpp" />
     <ClCompile Include="speed\SpeedSystem.cpp" />
     <ClCompile Include="stage\Checkpoint.cpp" />
@@ -344,6 +345,8 @@
     <ClInclude Include="physics\Gravity.h" />
     <ClInclude Include="debug\DebugManager.h" />
     <ClInclude Include="effect\EffectManager.h" />
+    <ClInclude Include="effect\SpeedFlame.h" />
+    <ClInclude Include="effect\SpeedAura.h" />
     <ClInclude Include="sound\GameSound.h" />
     <ClInclude Include="speed\SpeedSystem.h" />
     <ClInclude Include="stage\Checkpoint.h" />
