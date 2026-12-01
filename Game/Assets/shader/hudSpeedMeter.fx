@@ -1,7 +1,7 @@
 /*!
  * @brief	右下の 4 分円のスピードメーター（板の右下の角が中心。左が 0、上が振り切り）
  * 外の 4 分円と、速度の数字を囲む内側の丸い計器を、同じ作り（細い縁・縁の内側の細かい目盛り・5 本ごとに長い目盛り）で描く
- * value: 針の割合（0〜1）、flag: OVERDRIVE 中で 1
+ * value: 針の割合（0〜1）、flag: OVERDRIVE 中で 1、value2: 撃破の光が届いたときの縁の光（0〜1）
  */
 
 static const float HALF_PI = 1.5707963f;
@@ -33,6 +33,11 @@ static const float3 LINE_COLOR = float3(1.0f, 1.0f, 1.0f);		// 縁と目盛り�
 static const float3 OVERDRIVE_COLOR = float3(0.0f, 0.90f, 1.0f);// OVERDRIVE 中のシアン（#00e5ff）
 static const float OVERDRIVE_BLINK = 8.0f;		// OVERDRIVE 中の明滅の速さ
 static const float TICK_ALPHA = 0.8f;			// 目盛りの濃さ
+static const float3 PULSE_COLOR = float3(1.0f, 0.17f, 0.84f);	// 撃破の光が届いたときの縁の光のマゼンタ（#ff2bd6）
+static const float PULSE_GLOW = 0.10f;			// 縁の光の広がり
+static const float PULSE_BRIGHT = 1.5f;			// 縁の光の明るさ（1 を超えると白く飛ぶ）
+static const float PULSE_WAVE_WIDTH = 0.04f;	// 縁から根元へ走る光の波の太さ
+static const float PULSE_BACK_FLASH = 0.6f;		// 光った瞬間に背景をマゼンタに染める強さ
 
 cbuffer cb : register(b0){
 	float4x4 mvp;		// モデルビュープロジェクション行列
@@ -45,7 +50,7 @@ cbuffer ShapeCb : register(b1){
 	float value;		// 針の割合
 	float time;			// 経過時間（秒）
 	float flag;			// OVERDRIVE 中で 1
-	float value2;		// 使わない
+	float value2;		// 撃破の光が届いたときの縁の光（0〜1）
 };
 
 struct VSInput{
@@ -98,16 +103,31 @@ float4 PSMain(PSInput In) : SV_Target0
 		discard;
 	}
 
+	// 撃破の光が届いてからの残り（1 から 0 へ）。flash は はじめ強く、すぐ弱まる
+	const float pulseRate = saturate(value2);
+	const float flash = pulseRate * pulseRate;
+
 	const float isOverdrive = step(0.5f, flag);
 	const float blink = 0.75f + 0.25f * sin(time * OVERDRIVE_BLINK);
-	const float4 lineColor = float4(lerp(LINE_COLOR, OVERDRIVE_COLOR * (1.0f + blink), isOverdrive), 1.0f);
+	float4 lineColor = float4(lerp(LINE_COLOR, OVERDRIVE_COLOR * (1.0f + blink), isOverdrive), 1.0f);
+	// 光った瞬間は、縁と目盛りもマゼンタにする
+	lineColor.rgb = lerp(lineColor.rgb, PULSE_COLOR * 2.0f, flash);
 
 	// 外の 4 分円: 背景・縁・目盛り
-	float4 color = float4(BACK_COLOR, BACK_ALPHA * Smooth(r, OUTER_RADIUS));
+	const float inside = Smooth(r, OUTER_RADIUS);
+	const float3 backColor = lerp(BACK_COLOR, PULSE_COLOR, flash * PULSE_BACK_FLASH);
+	float4 color = float4(backColor, BACK_ALPHA * inside);
 	const float angleRate = saturate(atan2(q.y, q.x) / HALF_PI);	// 左を 0、上を 1 とした角度の割合
 	const float ring = Smooth(abs(r - OUTER_RADIUS), RING_WIDTH);
 	const float tick = Ticks(angleRate, OUTER_TICK_COUNT, HALF_PI, r, OUTER_RADIUS);
 	color = lerp(color, lineColor, max(ring, tick * TICK_ALPHA));
+
+	// 撃破の光が届いた瞬間: 外の縁のまわりを強く光らせ、縁から根元へ光の波を走らせる（光がメーターに吸い込まれる）
+	const float glow = flash * PULSE_BRIGHT * exp(-abs(r - OUTER_RADIUS) / PULSE_GLOW);
+	const float wave = pulseRate * inside * exp(-abs(r - OUTER_RADIUS * pulseRate) / PULSE_WAVE_WIDTH);
+	const float pulse = saturate(max(glow, wave));
+	color.rgb = lerp(color.rgb, PULSE_COLOR + pulse, pulse);
+	color.a = max(color.a, pulse);
 
 	// 針
 	const float needleAngle = value * HALF_PI;

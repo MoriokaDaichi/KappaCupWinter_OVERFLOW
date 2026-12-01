@@ -21,5 +21,7 @@
   "speedPullBack": 80.0,
   "wallRunRollAngle": 6.0,
   "wallRunRollRate": 8.0,
-  "shoulderSwapTime": 0.1
+  "shoulderSwapTime": 0.1,
+  "defeatViewAngleKick": 3.0,
+  "defeatKickTime": 0.25
 }

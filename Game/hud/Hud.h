@@ -36,6 +36,8 @@ public:
 	 * 値は Lv に針の割合を足したもの（Lv2 の針が半分なら 2.5。振り切ると 6）
 	 */
 	const std::vector<float>& GetLevelHistory() const { return m_levelHistory; }
+	/** スピードメーターの縁を光らせ、針を少し跳ねさせる（撃破の光がメーターに届いたとき） */
+	void PulseSpeedMeter() { m_speedMeter.Pulse(); }
 	/** 全部を描く（毎フレーム Game の Render から呼ぶ。全員が動いた後の位置に出すため） */
 	void Draw(RenderContext& rc);
 

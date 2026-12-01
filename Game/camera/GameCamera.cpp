@@ -88,7 +88,18 @@ void GameCamera::UpdateSpeedRate()
 	const float kickRate = (m_param.levelUpKickTime > 0.0f) ? m_kickTimer / m_param.levelUpKickTime : 0.0f;
 	const float kick = m_param.levelUpViewAngleKick * kickRate * kickRate;
 
-	const float viewAngle = angle + kick;
+	// 敵を倒した瞬間にも、Lv アップより弱く短く広げる（殻が割れて「抜けた」感じを出す）
+	const int defeatCount = m_player->GetDefeatCount();
+	if (defeatCount > m_lastDefeatCount)
+	{
+		m_defeatKickTimer = m_param.defeatKickTime;
+	}
+	m_lastDefeatCount = defeatCount;
+	m_defeatKickTimer = max(m_defeatKickTimer - g_gameTime->GetFrameDeltaTime(), 0.0f);
+	const float defeatKickRate = (m_param.defeatKickTime > 0.0f) ? m_defeatKickTimer / m_param.defeatKickTime : 0.0f;
+	const float defeatKick = m_param.defeatViewAngleKick * defeatKickRate * defeatKickRate;
+
+	const float viewAngle = angle + kick + defeatKick;
 
 	g_camera3D->SetViewAngle(Math::DegToRad(viewAngle));
 }

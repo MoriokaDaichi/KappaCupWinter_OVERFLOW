@@ -9,6 +9,7 @@ namespace
 	const Vector4 LEVEL_COLOR(1.0f, 1.0f, 1.0f, 1.0f);			///< Lv の数字の色
 	const Vector4 LABEL_COLOR(0.71f, 0.30f, 1.0f, 1.0f);		///< 「Lv」の文字の紫（#b44dff）
 	const Vector4 OVERDRIVE_COLOR(0.0f, 0.90f, 1.0f, 1.0f);		///< OVERDRIVE 中の文字のシアン（#00e5ff）
+	const Vector4 PULSE_TEXT_COLOR(1.0f, 0.17f, 0.84f, 1.0f);	///< 撃破の光が届いた瞬間の Lv の数字のマゼンタ（#ff2bd6）
 	constexpr float DIGITAL_CELL_ASPECT = 64.0f / 96.0f;		///< デジタルのフォントの 1 マスの幅÷高さ（HudText の CELL_ASPECT と同じ）
 }
 
@@ -21,6 +22,13 @@ void SpeedMeter::Init(const BattleCharacter* player)
 	m_labelText.Init(LABEL_LENGTH, LABEL_HEIGHT, HudText::Align::Right);
 	m_speedText.Init(SPEED_LENGTH, SPEED_HEIGHT, HudText::Align::Center);
 	m_speedText.SetColor(LEVEL_COLOR);
+}
+
+Vector2 SpeedMeter::GetMeterCenter()
+{
+	const float cornerX = UI_SPACE_WIDTH * 0.5f - SCREEN_MARGIN;
+	const float cornerY = -(UI_SPACE_HEIGHT * 0.5f - SCREEN_MARGIN);
+	return Vector2(cornerX - METER_SIZE * 0.5f, cornerY + METER_SIZE * 0.5f);
 }
 
 void SpeedMeter::Draw()
@@ -42,14 +50,25 @@ void SpeedMeter::Draw()
 	horizontal.y = 0.0f;
 	const float actualSpeed = horizontal.Length();
 
-	const Vector2 meterCenter(cornerX - METER_SIZE * 0.5f, cornerY + METER_SIZE * 0.5f);
-	m_meter.Update(meterCenter, LEVEL_COLOR, isOverdrive ? 1.0f : speed.GetLevelRate(), isOverdrive ? 1.0f : 0.0f);
+	// 撃破の光が届いたら、メーター全体をマゼンタに光らせて針を跳ねさせる（はじめ強く、すぐ消える）
+	// シェーダーには残りの割合（1 から 0）をそのまま渡し、光の強さと波の位置はシェーダーで決める
+	m_pulseTimer = max(m_pulseTimer - g_gameTime->GetFrameDeltaTime(), 0.0f);
+	const float pulseRate = m_pulseTimer / PULSE_TIME;
+	const float pulse = pulseRate * pulseRate;
+	const float needleRate = isOverdrive ? 1.0f : min(speed.GetLevelRate() + PULSE_NEEDLE_KICK * pulse, 1.0f);
+	m_meter.Update(GetMeterCenter(), LEVEL_COLOR, needleRate, isOverdrive ? 1.0f : 0.0f, pulseRate);
 	m_meter.Draw();
 
 	const Vector2 levelPos(cornerX - METER_SIZE * LEVEL_X_RATE, cornerY + METER_SIZE * LEVEL_Y_RATE);
 	char levelText[8];
 	sprintf_s(levelText, "%d", speed.GetLevel());
 	m_levelText.SetText(levelText);
+	// Lv の数字も、光った瞬間はマゼンタにする
+	m_levelText.SetColor(Vector4(
+		LEVEL_COLOR.x + (PULSE_TEXT_COLOR.x - LEVEL_COLOR.x) * pulse,
+		LEVEL_COLOR.y + (PULSE_TEXT_COLOR.y - LEVEL_COLOR.y) * pulse,
+		LEVEL_COLOR.z + (PULSE_TEXT_COLOR.z - LEVEL_COLOR.z) * pulse,
+		1.0f));
 	m_levelText.SetPosition(levelPos);
 	m_levelText.Draw();
 

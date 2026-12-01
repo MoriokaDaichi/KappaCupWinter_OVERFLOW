@@ -207,6 +207,9 @@
     <ClCompile Include="hud\DefeatFlash.cpp">
       <Filter>hud</Filter>
     </ClCompile>
+    <ClCompile Include="hud\DefeatBurst.cpp">
+      <Filter>hud</Filter>
+    </ClCompile>
     <ClCompile Include="hud\PauseMenu.cpp">
       <Filter>hud</Filter>
     </ClCompile>
@@ -443,6 +446,9 @@
       <Filter>hud</Filter>
     </ClInclude>
     <ClInclude Include="hud\DefeatFlash.h">
+      <Filter>hud</Filter>
+    </ClInclude>
+    <ClInclude Include="hud\DefeatBurst.h">
       <Filter>hud</Filter>
     </ClInclude>
     <ClInclude Include="hud\PauseMenu.h">

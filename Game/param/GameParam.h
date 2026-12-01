@@ -197,6 +197,8 @@ struct CameraParam
 	float wallRunRollAngle = 0.0f;		///< 壁走り中に、カメラを壁から離れる側へ傾ける角度（度。0 で傾けない）
 	float wallRunRollRate = 0.0f;		///< カメラの傾きが目標へ近づく速さ（1秒あたりに差を縮める割合）
 	float shoulderSwapTime = 0.0f;		///< カメラを反対の肩へ移しきるまでの秒数（0 で一瞬）
+	float defeatViewAngleKick = 0.0f;	///< 敵を倒した瞬間に、視野角を広げる量（度。Lv アップより弱く）
+	float defeatKickTime = 0.0f;		///< 撃破で広げた視野角が戻るまでの時間（秒）
 };
 
 /** 重力の値（gravity.json） */

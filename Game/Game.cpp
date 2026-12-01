@@ -123,6 +123,12 @@ void Game::Update()
 	m_hud.Update();
 	m_levelUpFlash.Update();
 	m_defeatFlash.Update();
+	m_defeatBurst.Update();
+	// 撃破の光がメーターに届いたら、メーターを光らせて針を跳ねさせる
+	if (m_defeatBurst.IsArrived())
+	{
+		m_hud.PulseSpeedMeter();
+	}
 	// 足音は、プレイヤーが地上か壁を走っているときだけ（歩く敵も Run になるので、キャラの中では鳴らさない）
 	const EnCharacterState playerState = m_player->GetCurrentState();
 	nsSound::SetLoop(EnSound::Run, playerState == EnCharacterState::Run || playerState == EnCharacterState::WallRun);
@@ -381,6 +387,14 @@ void Game::BuildLoadTasks()
 			return true;
 		});
 
+	// 抵抗の殻と撃破の光の粒（板が多いので、ほかと分ける）
+	m_loadTasks.push_back([this]()
+		{
+			LoadTimer timer("Hud::DefeatBurst");
+			m_defeatBurst.Init(m_player);
+			return true;
+		});
+
 	// ポーズのメニューと、黒くする係（黒から戻すのは Begin）
 	m_loadTasks.push_back([this]()
 		{
@@ -417,6 +431,7 @@ void Game::Reset()
 	m_giantFirewall.Reset();
 	m_hud.Reset();
 	m_defeatFlash.Reset();
+	m_defeatBurst.Reset();
 	m_goalTimer = 0.0f;
 	m_enemySpawner.Reset();
 }
@@ -432,7 +447,10 @@ void Game::Render(RenderContext& rc)
 	m_stage.Draw(rc);
 	m_levelUpFlash.Draw(rc);
 	m_defeatFlash.Draw(rc);
+	// 殻は HUD の下、撃破の光はメーターの上に重ねる（2D は登録した順に描かれる）
+	m_defeatBurst.DrawShell();
 	m_hud.Draw(rc);
+	m_defeatBurst.DrawSparks();
 	m_lockOnHud.Draw(rc);
 	m_giantFirewall.Draw(rc);
 
