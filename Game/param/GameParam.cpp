@@ -47,7 +47,9 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TutorialParam::Message, z, text)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TutorialParam, showTime, messages)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SpeedParam, baseMin, baseMax, bonusMax, groundDecay, idleDecay, wallRunGain, levelUpSpeeds, maxSpeed, surgeSpeed, surgeDecay)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(EffectParam, hitScale, defeatScale, bulletScale, hitStopTime, hitShake)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SoundParam, bgm, run, jump, shoot, hit, defeat, explosion, damage, firewallBreak, grappleShoot, grappleHook, swing, dashPad, fenceShock, laserHit)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SoundParam, bgm, run, jump, shoot, hit, defeat, explosion, damage, firewallBreak, grappleShoot, grappleHook, swing, dashPad, fenceShock, laserHit,
+	bgmLv1, bgmLv3, titleBgm, resultBgm, levelUp, levelDown, overdriveStart, overdriveLoop, signalLost, titleDive,
+	uiCursor, uiDecide, uiCancel, pauseOpen, resultCount, resultRank, lockOn, enemyCharge, laserHum, goal)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StageParam::Block, position, size)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StageParam::WallPad, position, size, side)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StageParam::Prop, model, position, scale, yaw)
@@ -194,6 +196,8 @@ namespace
 {
 	GameParam s_param;		///< 読んだ値。Get で返す
 	int s_reloadCount = 0;	///< 読み直しに成功した回数。GetReloadCount で返す
+
+	const char* const SOUND_PATH = "Assets/param/sound.json";	///< 音量のファイル（ほかの JSON とは別に読む）
 
 	/** 能力の名前が知っているものかを調べる。知らない名前なら、ファイル名つきで例外を投げる */
 	void CheckAbilities(const char* path, const CharacterParam& param)
@@ -506,7 +510,8 @@ namespace
 		ReadFile("Assets/param/spawn.json", out.spawn);
 		ReadFile("Assets/param/stage.json", out.stage);
 		ReadFile("Assets/param/effect.json", out.effect);
-		ReadFile("Assets/param/sound.json", out.sound);
+		// sound.json はここでは読まない。タイトルが Start で先に読む（LoadSound）。ここは裏のスレッドで動くので、
+		// 同じ値をタイトルが音を鳴らしながら読んでいる間に書き換えないようにするため
 		ReadFile("Assets/param/camera.json", out.camera);
 		ReadFile("Assets/param/gravity.json", out.gravity);
 		ReadFile("Assets/param/anchor.json", out.anchor);
@@ -552,6 +557,19 @@ namespace nsGameParam
 		}
 	}
 
+	void LoadSound()
+	{
+		try
+		{
+			ReadFile(SOUND_PATH, s_param.sound);
+		}
+		catch (const std::runtime_error& e)
+		{
+			MessageBoxA(nullptr, e.what(), "GameParam: load failed", MB_OK | MB_ICONERROR);
+			exit(EXIT_FAILURE);
+		}
+	}
+
 	void Reload()
 	{
 		// 一度別の入れ物に読み、全部そろったときだけ入れ替える（途中で失敗しても前の値が壊れない）
@@ -559,6 +577,7 @@ namespace nsGameParam
 		try
 		{
 			ReadAll(param);
+			ReadFile(SOUND_PATH, param.sound);
 		}
 		catch (const std::runtime_error& e)
 		{

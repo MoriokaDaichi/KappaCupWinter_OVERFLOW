@@ -10,6 +10,8 @@ class LaserWall : public Gimmick
 {
 public:
 	void Draw(RenderContext& rc) override;
+	/** ついている間だけ、近いほど大きくうなる（HUM_RANGE より遠いと 0） */
+	float CalcHumRate(const Vector3& listener) const override;
 
 private:
 	void InitView() override;
@@ -27,6 +29,7 @@ private:
 	static constexpr float POST_OFF_BRIGHTNESS = 0.2f;	///< 消えている間の、柱の発光口の明るさ
 	static constexpr float POST_HALF_WIDTH = 50.0f;		///< gimmick_laser_post.tkm の幅の半分（壁にめりこまないように内側へ寄せる）
 	static constexpr float BEAM_LENGTH = 100.0f;		///< gimmick_laser_beam.tkm の長さ
+	static constexpr float HUM_RANGE = 2500.0f;			///< うなりが聞こえる距離（壁の中心から。いちばん速いときに 1 秒弱で届く）
 
 	float m_timer = 0.0f;								///< 点滅の 1 回分の中で、今何秒目か
 	GimmickView m_posts;								///< 見た目（両端の柱）

@@ -59,3 +59,18 @@ bool LaserWall::IsActive() const
 {
 	return m_timer < ON_TIME;
 }
+
+float LaserWall::CalcHumRate(const Vector3& listener) const
+{
+	if (!IsActive())
+	{
+		return 0.0f;
+	}
+	const Vector3 toListener = listener - m_position;
+	if (toListener.LengthSq() >= HUM_RANGE * HUM_RANGE)
+	{
+		return 0.0f;
+	}
+	// 割合を出すのに本当の距離がいるので、範囲の中のときだけ Length を使う
+	return 1.0f - toListener.Length() / HUM_RANGE;
+}

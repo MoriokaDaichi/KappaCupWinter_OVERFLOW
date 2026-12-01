@@ -3,6 +3,7 @@
 
 #include "weapon/BulletSystem.h"
 #include "param/GameParam.h"
+#include "sound/GameSound.h"
 
 void EnemyGun::Init(BulletSystem* bulletSystem)
 {
@@ -33,6 +34,13 @@ void EnemyGun::Update(const bool isShootPress, const Vector3& muzzle, const Vect
 
 void EnemyGun::UpdateWarningLine(const bool isAimPress, const Vector3& muzzle, const Vector3& aimDirection, const float aimDistance)
 {
+	// 狙い始めた瞬間に、ためる音を鳴らす（撃たれる前に耳でも分かるように）
+	if (isAimPress && !m_wasAimPress)
+	{
+		nsSound::Play(EnSound::EnemyCharge);
+	}
+	m_wasAimPress = isAimPress;
+
 	// 狙う点を少し過ぎた所で止める。弾が届く所まで伸ばすと、線がプレイヤーを通り抜けてカメラの横まで来て、手前が太い帯になる
 	const EnemyBulletParam& bulletParam = nsGameParam::Get().enemyBullet;
 	const float reach = bulletParam.speed * bulletParam.lifeTime;

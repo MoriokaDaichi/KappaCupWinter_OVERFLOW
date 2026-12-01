@@ -18,6 +18,26 @@ enum class EnSound : int
 	DashPad,		///< ダッシュ板に乗った
 	FenceShock,		///< 電気柵で感電した
 	LaserHit,		///< レーザーに当たった
+	BgmLv1,			///< BGM の Lv1〜2 の層（bgm.wav の高い音を削ったもの。同じ長さで Bgm と同時に鳴らし、音量だけ入れ替える）
+	BgmLv3,			///< BGM の Lv3〜4 の層（同上。Lv1 より明るい）
+	TitleBgm,		///< タイトルの BGM（くり返す）
+	ResultBgm,		///< リザルトの BGM（くり返す）
+	LevelUp,		///< 速度 Lv が上がった
+	LevelDown,		///< 速度 Lv が下がった
+	OverdriveStart,	///< OVERDRIVE に入った
+	OverdriveLoop,	///< OVERDRIVE の間ずっと鳴るうなり（くり返す）
+	SignalLost,		///< 落ちて SIGNAL LOST が出た
+	TitleDive,		///< タイトルで画面に吸い込まれる
+	UiCursor,		///< メニューのカーソルを動かした
+	UiDecide,		///< メニューで決めた
+	UiCancel,		///< メニューを閉じた
+	PauseOpen,		///< ポーズを開いた
+	ResultCount,	///< リザルトの数え上げの「カチカチ」
+	ResultRank,		///< リザルトのランクを押した
+	LockOn,			///< 敵をロックした
+	EnemyCharge,	///< 敵が狙い始めた（予告線が出た）
+	LaserHum,		///< ついているレーザーの壁のうなり（近いほど大きい。くり返す）
+	Goal,			///< 巨大ファイアウォールを突破してゴールした
 	Num				///< 種類の数（いちばん最後に置く）
 };
 
@@ -27,7 +47,7 @@ enum class EnSound : int
  */
 namespace nsSound
 {
-	/** すべての音を読む。Game の Start で 1 回呼ぶ。読めなかった音は鳴らさない（止めない） */
+	/** すべての音を読む。タイトルの Start で呼ぶ（2 回目からは何もしない）。読めなかった音は鳴らさない（止めない） */
 	void Load();
 	/** 1 回鳴らす。鳴り終わったら SoundSource が自分で消える */
 	void Play(const EnSound id);

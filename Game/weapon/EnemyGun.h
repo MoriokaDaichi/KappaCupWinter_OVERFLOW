@@ -28,4 +28,5 @@ public:
 private:
 	BulletSystem* m_bulletSystem = nullptr;		///< 弾を出す先（借りているだけ）
 	WarningLine m_warningLine;					///< 狙っている間に出す予告線
+	bool m_wasAimPress = false;					///< 前のフレームに狙っていたか（狙い始めた瞬間に音を鳴らすため）
 };
