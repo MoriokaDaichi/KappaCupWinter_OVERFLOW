@@ -298,6 +298,7 @@
     <ClCompile Include="hud\PauseMenu.cpp" />
     <ClCompile Include="hud\DefeatFlash.cpp" />
     <ClCompile Include="hud\DefeatBurst.cpp" />
+    <ClCompile Include="hud\SpeedLines.cpp" />
     <ClCompile Include="hud\HitMarker.cpp" />
     <ClCompile Include="hud\HudText.cpp" />
   </ItemGroup>
@@ -385,6 +386,7 @@
     <ClInclude Include="hud\PauseMenu.h" />
     <ClInclude Include="hud\DefeatFlash.h" />
     <ClInclude Include="hud\DefeatBurst.h" />
+    <ClInclude Include="hud\SpeedLines.h" />
     <ClInclude Include="hud\HitMarker.h" />
     <ClInclude Include="hud\HudText.h" />
   </ItemGroup>

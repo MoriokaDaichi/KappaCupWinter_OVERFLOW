@@ -213,6 +213,9 @@
     <ClCompile Include="hud\DefeatBurst.cpp">
       <Filter>hud</Filter>
     </ClCompile>
+    <ClCompile Include="hud\SpeedLines.cpp">
+      <Filter>hud</Filter>
+    </ClCompile>
     <ClCompile Include="hud\PauseMenu.cpp">
       <Filter>hud</Filter>
     </ClCompile>
@@ -458,6 +461,9 @@
       <Filter>hud</Filter>
     </ClInclude>
     <ClInclude Include="hud\DefeatBurst.h">
+      <Filter>hud</Filter>
+    </ClInclude>
+    <ClInclude Include="hud\SpeedLines.h">
       <Filter>hud</Filter>
     </ClInclude>
     <ClInclude Include="hud\PauseMenu.h">
