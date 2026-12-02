@@ -333,6 +333,26 @@ struct SoundParam
 	float dashPad = 0.0f;				///< ダッシュ板に乗った
 	float fenceShock = 0.0f;			///< 電気柵で感電した
 	float laserHit = 0.0f;				///< レーザーに当たった
+	float bgmLv1 = 0.0f;				///< BGM の Lv1〜2 の層
+	float bgmLv3 = 0.0f;				///< BGM の Lv3〜4 の層
+	float titleBgm = 0.0f;				///< タイトルの BGM
+	float resultBgm = 0.0f;				///< リザルトの BGM
+	float levelUp = 0.0f;				///< 速度 Lv が上がった
+	float levelDown = 0.0f;				///< 速度 Lv が下がった
+	float overdriveStart = 0.0f;		///< OVERDRIVE に入った
+	float overdriveLoop = 0.0f;			///< OVERDRIVE の間のうなり
+	float signalLost = 0.0f;			///< 落ちて SIGNAL LOST が出た
+	float titleDive = 0.0f;				///< タイトルで画面に吸い込まれる
+	float uiCursor = 0.0f;				///< メニューのカーソルを動かした
+	float uiDecide = 0.0f;				///< メニューで決めた
+	float uiCancel = 0.0f;				///< メニューを閉じた
+	float pauseOpen = 0.0f;				///< ポーズを開いた
+	float resultCount = 0.0f;			///< リザルトの数え上げ
+	float resultRank = 0.0f;			///< リザルトのランク
+	float lockOn = 0.0f;				///< 敵をロックした
+	float enemyCharge = 0.0f;			///< 敵が狙い始めた
+	float laserHum = 0.0f;				///< レーザーの壁のうなり（いちばん近いときの音量）
+	float goal = 0.0f;					///< ゴールした
 };
 
 /** 敵を出す場所の値（spawn.json） */
@@ -491,8 +511,10 @@ struct GameParam
 
 namespace nsGameParam
 {
-	/** すべての JSON を読む。ファイルやキーが足りなければ、どこが足りないかを表示してゲームを止める */
+	/** sound.json 以外の JSON を読む。ファイルやキーが足りなければ、どこが足りないかを表示してゲームを止める（裏のスレッドから呼ばれる） */
 	void Load();
+	/** sound.json だけを読む。タイトルで音を鳴らす前に、メインのスレッドで呼ぶ。足りなければ Load と同じく止める */
+	void LoadSound();
 	/** 読み直す（開発中の調整用）。失敗したら表示して、前の値のまま続ける */
 	void Reload();
 	/** 読んだ値を返す。読み直しても同じ場所の中身が書き換わるので、参照を持っておいてよい */

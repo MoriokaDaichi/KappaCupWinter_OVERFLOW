@@ -15,6 +15,7 @@
 #include "stage/Stage.h"
 #include "stage/Checkpoint.h"
 #include "gimmick/GiantFirewall.h"
+#include <array>
 #include <chrono>
 #include <functional>
 
@@ -52,8 +53,13 @@ private:
 	void StartLeave(const int next);
 	/** 黒くなるのを待って、次のシーンを作り、自分を消す */
 	void UpdateLeave();
-	/** 足音とスイングの音を止める（ポーズの間と、シーンを抜けるとき） */
+	/** 足音・スイング・OVERDRIVE・レーザーのうなりを止める（ポーズの間と、シーンを抜けるとき。BGM は止めない） */
 	void StopLoopSounds();
+	/**
+	 * BGM の 3 つの層（Lv1・Lv3・全部）を同時に鳴らし、速度 Lv に合う層だけが聞こえるように音量を入れ替える
+	 * 3 つは同じ曲を加工した同じ長さの音なので、同じフレームに鳴らし始めれば、ずれずにくり返す
+	 */
+	void UpdateBgm();
 	/**
 	 * 読み込みでやることを、前から順に m_loadTasks に並べる（最初の Start で 1 回だけ呼ぶ）
 	 * 作業は「終わったら true」を返す。何回かに分ける作業（敵を 1 体ずつ出すなど）は、残りがあれば false を返す
@@ -69,6 +75,10 @@ private:
 	static constexpr float SWING_MIN_VOLUME_RATE = 0.3f;	///< スイングの音の、止まりかけのときの音量の割合（速さが 0 でも少し鳴らす）
 	static constexpr float SWING_MIN_PITCH = 0.85f;			///< スイングの音の、止まりかけのときの高さの割合
 	static constexpr float SWING_MAX_PITCH = 1.3f;			///< スイングの音の、いちばん速いときの高さの割合
+	static constexpr int BGM_LAYER_NUM = 3;					///< BGM の層の数（Lv1・Lv3・全部）
+	static constexpr int BGM_LV3_LEVEL = 3;					///< この速度 Lv から、BGM を Lv3 の層にする
+	static constexpr int BGM_FULL_LEVEL = 5;				///< この速度 Lv から、BGM を全部の層にする
+	static constexpr float BGM_LAYER_FADE_TIME = 1.0f;		///< BGM の層を入れ替える秒数（急に変わって耳につかないように）
 	static constexpr float GOAL_TEXT_HEIGHT = 110.0f;	///< 「GOAL」の文字の高さ（ピクセル）
 	static constexpr float GOAL_FONT_Y = 100.0f;		///< 画面の真ん中からの高さ。真ん中ぴったりだと照準と重なるので、少し上にする
 	static constexpr float GOAL_TO_RESULT_TIME = 3.0f;	///< 巨大ファイアウォールを突破してから、リザルトへ移り始めるまでの秒数（GOAL の文字を見せる）
@@ -100,6 +110,8 @@ private:
 	bool m_isInputRestorePending = false;	///< ポーズを閉じた次のフレームで、プレイヤーへの入力を戻すか（閉じた A でジャンプしないように）
 	int m_leaveTo = LEAVE_NONE;			///< 抜けて移る先（LEAVE_ の値）
 	float m_goalTimer = 0.0f;			///< 突破してからの秒数
+	std::array<float, BGM_LAYER_NUM> m_bgmLayerRates = { 1.0f, 0.0f, 0.0f };	///< BGM の層ごとの音量の割合（Lv1・Lv3・全部の順。最初は Lv1 だけ）
+	bool m_wasOverdrive = false;		///< 前のフレームに OVERDRIVE だったか（入った瞬間に音を鳴らすため）
 	std::vector<std::function<bool()>> m_loadTasks;	///< 読み込みでやることの列（前から順にやる。BuildLoadTasks で作る）
 	int m_loadTaskIndex = 0;						///< 次にやる m_loadTasks の番号
 	std::chrono::steady_clock::time_point m_lastLoadTime;	///< 前に Start を抜けた時刻（このフレームがもう重いかを見るため）

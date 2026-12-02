@@ -25,7 +25,27 @@ namespace
 		"Assets/sound/swing.wav",
 		"Assets/sound/dash_pad.wav",
 		"Assets/sound/fence_shock.wav",
-		"Assets/sound/laser_hit.wav"
+		"Assets/sound/laser_hit.wav",
+		"Assets/sound/bgm_lv1.wav",
+		"Assets/sound/bgm_lv3.wav",
+		"Assets/sound/title_bgm.wav",
+		"Assets/sound/result_bgm.wav",
+		"Assets/sound/level_up.wav",
+		"Assets/sound/level_down.wav",
+		"Assets/sound/overdrive_start.wav",
+		"Assets/sound/overdrive_loop.wav",
+		"Assets/sound/signal_lost.wav",
+		"Assets/sound/title_dive.wav",
+		"Assets/sound/ui_cursor.wav",
+		"Assets/sound/ui_decide.wav",
+		"Assets/sound/ui_cancel.wav",
+		"Assets/sound/pause_open.wav",
+		"Assets/sound/result_count.wav",
+		"Assets/sound/result_rank.wav",
+		"Assets/sound/lock_on.wav",
+		"Assets/sound/enemy_charge.wav",
+		"Assets/sound/laser_hum.wav",
+		"Assets/sound/goal.wav"
 	};
 	static_assert(ARRAYSIZE(SOUND_FILES) == SOUND_NUM, "SOUND_FILES の数が EnSound と合っていません");
 
@@ -46,7 +66,27 @@ namespace
 		&SoundParam::swing,
 		&SoundParam::dashPad,
 		&SoundParam::fenceShock,
-		&SoundParam::laserHit
+		&SoundParam::laserHit,
+		&SoundParam::bgmLv1,
+		&SoundParam::bgmLv3,
+		&SoundParam::titleBgm,
+		&SoundParam::resultBgm,
+		&SoundParam::levelUp,
+		&SoundParam::levelDown,
+		&SoundParam::overdriveStart,
+		&SoundParam::overdriveLoop,
+		&SoundParam::signalLost,
+		&SoundParam::titleDive,
+		&SoundParam::uiCursor,
+		&SoundParam::uiDecide,
+		&SoundParam::uiCancel,
+		&SoundParam::pauseOpen,
+		&SoundParam::resultCount,
+		&SoundParam::resultRank,
+		&SoundParam::lockOn,
+		&SoundParam::enemyCharge,
+		&SoundParam::laserHum,
+		&SoundParam::goal
 	};
 	static_assert(ARRAYSIZE(SOUND_VOLUMES) == SOUND_NUM, "SOUND_VOLUMES の数が EnSound と合っていません");
 

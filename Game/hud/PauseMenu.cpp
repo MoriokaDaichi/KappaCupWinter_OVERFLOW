@@ -2,6 +2,7 @@
 #include "hud/PauseMenu.h"
 
 #include "input/InputManager.h"
+#include "sound/GameSound.h"
 
 namespace
 {
@@ -50,16 +51,21 @@ void PauseMenu::Open()
 
 PauseMenu::Choice PauseMenu::Update(const InputManager& input)
 {
-	m_selector.Update(input, ITEM_NUM);
+	if (m_selector.Update(input, ITEM_NUM))
+	{
+		nsSound::Play(EnSound::UiCursor);
+	}
 
 	// B と、開いたときと同じ Start は「再開」（閉じる）
 	if (input.IsTrigger(EnInputAction::Cancel) || input.IsTrigger(EnInputAction::Pause))
 	{
+		nsSound::Play(EnSound::UiCancel);
 		return Choice::Resume;
 	}
 
 	if (input.IsTrigger(EnInputAction::Jump))
 	{
+		nsSound::Play(EnSound::UiDecide);
 		// 0 番が Resume なので、1 つずらして Choice にする
 		return static_cast<Choice>(m_selector.GetIndex() + static_cast<int>(Choice::Resume));
 	}

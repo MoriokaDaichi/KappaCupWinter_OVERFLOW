@@ -6,6 +6,8 @@
 #include "gimmick/DashPad.h"
 #include "gimmick/ElectricFence.h"
 #include "gimmick/LaserWall.h"
+#include "actor/BattleCharacter.h"
+#include "sound/GameSound.h"
 
 void Stage::InitRenderer()
 {
@@ -34,11 +36,14 @@ void Stage::Update()
 		return;
 	}
 
+	// うなりは、いちばん大きく聞こえるギミックの分だけ鳴らす（同じ音を重ねない）
+	float humRate = 0.0f;
 	for (std::unique_ptr<Gimmick>& gimmick : m_gimmicks)
 	{
 		gimmick->Update(*m_player);
+		humRate = max(humRate, gimmick->CalcHumRate(m_player->GetPosition()));
 	}
-
+	nsSound::SetLoop(EnSound::LaserHum, humRate > 0.0f, humRate);
 }
 
 void Stage::DeleteAll()

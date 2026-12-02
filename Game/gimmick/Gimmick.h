@@ -18,6 +18,8 @@ public:
 	void Update(BattleCharacter& player);
 	/** 見た目を描く（子クラスで書く） */
 	virtual void Draw(RenderContext& rc) = 0;
+	/** listener の位置で聞こえる、うなりの音量の割合（0〜1。うならないギミックは 0 のまま） */
+	virtual float CalcHumRate(const Vector3& listener) const { return 0.0f; }
 
 protected:
 	/** 見た目を作る（Init から呼ぶ。子クラスで書く） */

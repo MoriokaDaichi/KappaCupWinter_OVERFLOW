@@ -4,6 +4,7 @@
 #include "actor/BattleCharacter.h"
 #include "camera/ScreenPosition.h"
 #include "collision/RayCast.h"
+#include "sound/GameSound.h"
 #include <algorithm>
 
 namespace
@@ -70,6 +71,7 @@ void MultiLocker::Update(const Vector3& aimOrigin, const Vector2& boxHalfSize, c
 		{
 			m_targets.push_back(it->target);
 			it = m_candidates.erase(it);
+			nsSound::Play(EnSound::LockOn);
 		}
 		else if (it->progress <= 0.0f)
 		{

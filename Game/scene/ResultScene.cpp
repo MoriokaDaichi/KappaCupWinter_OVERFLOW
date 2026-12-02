@@ -112,12 +112,26 @@ void ResultScene::UpdateCountUp()
 
 	// 数え終わった行があれば、音を鳴らす（同じフレームに何行終わっても 1 回）
 	int countedRows = 0;
+	bool isCounting = false;
 	for (int row = 0; row < ROW_COUNT; row++)
 	{
-		if (m_time >= FIRST_ROW_TIME + ROW_INTERVAL * row + COUNT_TIME)
+		const float appearTime = FIRST_ROW_TIME + ROW_INTERVAL * row;
+		if (m_time >= appearTime + COUNT_TIME)
 		{
 			countedRows++;
 		}
+		else if (m_time >= appearTime)
+		{
+			isCounting = true;
+		}
+	}
+
+	// 数えている行がある間は、COUNT_TICK_INTERVAL ごとに「カチ」と鳴らす（数字が回っているのが耳でも分かるように）
+	m_countTickTimer -= g_gameTime->GetFrameDeltaTime();
+	if (isCounting && m_countTickTimer <= 0.0f)
+	{
+		m_countTickTimer = COUNT_TICK_INTERVAL;
+		nsSound::Play(EnSound::ResultCount);
 	}
 	if (countedRows > m_countedRows)
 	{
@@ -181,7 +195,7 @@ void ResultScene::Update()
 	if (!m_isStamped && m_time >= RANK_TIME + STAMP_TIME)
 	{
 		m_isStamped = true;
-		nsSound::Play(EnSound::Defeat);
+		nsSound::Play(EnSound::ResultRank);
 	}
 
 	const bool canInput = m_time >= INPUT_TIME;
@@ -194,7 +208,11 @@ void ResultScene::Update()
 		}
 	}
 
-	if (m_isLeaving && (m_fade == nullptr || m_fade->IsBlack()))
+	// BGM は、黒くなってタイトルへ移るまで鳴らす
+	const bool isLeft = m_isLeaving && (m_fade == nullptr || m_fade->IsBlack());
+	nsSound::SetLoop(EnSound::ResultBgm, !isLeft);
+
+	if (isLeft)
 	{
 		NewGO<TitleScene>(0, "title");
 		DeleteGO(this);

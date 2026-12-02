@@ -39,6 +39,7 @@ private:
 	static constexpr float FIRST_ROW_TIME = 0.5f;		///< 最初の行を出す秒数
 	static constexpr float COUNT_TIME = 0.7f;			///< 1 行の値を 0 から数え上げる秒数
 	static constexpr int ROW_COUNT = 3;					///< 数え上げる行の数（タイム・平均速度 Lv・倒した数）
+	static constexpr float COUNT_TICK_INTERVAL = 0.06f;	///< 数え上げている間に「カチ」と鳴らす間隔（秒）
 	static constexpr float GRAPH_TIME = 1.9f;			///< 速度グラフを描き始める秒数（3 行目を数え終わる頃）
 	static constexpr float GRAPH_DRAW_TIME = 1.0f;		///< 速度グラフを左から右まで描く秒数
 	static constexpr float RANK_TIME = 3.1f;			///< ランクを押す秒数（グラフを描き終わった少し後）
@@ -84,6 +85,7 @@ private:
 	int m_defeatCount = 0;				///< 倒した敵の数
 	char m_rank = 'C';					///< ランクの文字
 	int m_countedRows = 0;				///< 数え終わった行の数（数え終わった瞬間に音を鳴らすため）
+	float m_countTickTimer = 0.0f;		///< 次に「カチ」と鳴らすまでの秒数
 	HudShape m_back;					///< 背景（Assets/shader/sceneBack.fx）
 	HudShape m_rankBox;					///< ランクの金の枠（Assets/shader/resultRank.fx）
 	HudText m_header;					///< 「RESULT」

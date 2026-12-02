@@ -6,6 +6,8 @@
 #include "camera/ScreenPosition.h"
 #include "scene/Fade.h"
 #include "scene/SceneExposure.h"
+#include "param/GameParam.h"
+#include "sound/GameSound.h"
 #include <cfloat>
 #include <cstdlib>
 
@@ -217,6 +219,10 @@ bool TitleScene::Start()
 		m_diveDigits[i].SetText(text);
 	}
 
+	// 音はタイトルから鳴らすので、ここで読む（音量の sound.json も、裏の読み込みを始める前にここで読む）
+	nsGameParam::LoadSound();
+	nsSound::Load();
+
 	// ゲームで使う JSON と重い tkm を、裏で読み始める
 	// タイトルのモデル（InitModels）を作り終えてから始める（tkm を 2 つのスレッドで同時に読まないため）
 	m_prefetcher.Start();
@@ -245,6 +251,7 @@ void TitleScene::Update()
 	case Phase::Idle:
 		if (input.IsTrigger(EnInputAction::Jump) || input.IsTrigger(EnInputAction::Pause))
 		{
+			nsSound::Play(EnSound::UiDecide);
 			ChangePhase(Phase::Tap);
 		}
 		break;
@@ -257,6 +264,7 @@ void TitleScene::Update()
 	case Phase::Flash:
 		if (m_phaseTime >= FLASH_TIME)
 		{
+			nsSound::Play(EnSound::TitleDive);
 			ChangePhase(Phase::Dive);
 		}
 		break;
@@ -291,6 +299,10 @@ void TitleScene::Update()
 		DeleteGO(this);
 		break;
 	}
+
+	// BGM は、落ちていく間にだんだん小さくし、黒くし始めたら止める（ゲームの BGM は Game の Begin から鳴る）
+	const float bgmRate = (m_phase == Phase::Dive) ? max(0.0f, 1.0f - m_phaseTime / DIVE_TIME) : 1.0f;
+	nsSound::SetLoop(EnSound::TitleBgm, m_phase != Phase::Leave, bgmRate);
 }
 
 void TitleScene::UpdateCode()

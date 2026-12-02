@@ -12,6 +12,12 @@
 #include "scene/TitleScene.h"
 #include "debug/LoadTimer.h"
 
+namespace
+{
+	/** BGM の層。並びは Game::m_bgmLayerRates と同じ（Lv1・Lv3・全部） */
+	const EnSound BGM_LAYERS[] = { EnSound::BgmLv1, EnSound::BgmLv3, EnSound::Bgm };
+}
+
 Game::~Game()
 {
 	// ポーズのまま消えても、次のシーンの時間が止まらないように戻す
@@ -139,10 +145,24 @@ void Game::Update()
 	const float swingVolumeRate = SWING_MIN_VOLUME_RATE + (1.0f - SWING_MIN_VOLUME_RATE) * swingSpeedRate;
 	const float swingPitch = SWING_MIN_PITCH + (SWING_MAX_PITCH - SWING_MIN_PITCH) * swingSpeedRate;
 	nsSound::SetLoop(EnSound::Swing, playerState == EnCharacterState::Swing, swingVolumeRate, swingPitch);
+	// OVERDRIVE: 入った瞬間に 1 回鳴らし、その間ずっとうなりを鳴らす
+	const bool isOverdrive = m_player->GetSpeedSystem().IsOverdrive();
+	if (isOverdrive && !m_wasOverdrive)
+	{
+		nsSound::Play(EnSound::OverdriveStart);
+	}
+	nsSound::SetLoop(EnSound::OverdriveLoop, isOverdrive);
+	m_wasOverdrive = isOverdrive;
+	UpdateBgm();
 
 	// 突破したら、GOAL の文字を少し見せてからリザルトへ
 	if (m_giantFirewall.IsBroken())
 	{
+		// 突破した最初のフレームに、ゴールの音を鳴らす
+		if (m_goalTimer <= 0.0f)
+		{
+			nsSound::Play(EnSound::Goal);
+		}
 		m_goalTimer += g_gameTime->GetFrameDeltaTime();
 		if (m_goalTimer >= GOAL_TO_RESULT_TIME)
 		{
@@ -161,6 +181,7 @@ void Game::SetPaused(const bool isPaused)
 		// 時間が 0 でも、ジャンプや射撃のボタンは効いてしまうので、プレイヤーへの入力を止める
 		m_playerController.SetInput(nullptr);
 		StopLoopSounds();
+		nsSound::Play(EnSound::PauseOpen);
 		m_pauseMenu.Open();
 		return;
 	}
@@ -237,6 +258,35 @@ void Game::StopLoopSounds()
 {
 	nsSound::SetLoop(EnSound::Run, false);
 	nsSound::SetLoop(EnSound::Swing, false);
+	nsSound::SetLoop(EnSound::OverdriveLoop, false);
+	nsSound::SetLoop(EnSound::LaserHum, false);
+}
+
+void Game::UpdateBgm()
+{
+	static_assert(ARRAYSIZE(BGM_LAYERS) == BGM_LAYER_NUM, "BGM_LAYERS の数を BGM_LAYER_NUM と合わせてください");
+
+	// 今の Lv で聞かせる層（0: Lv1、1: Lv3、2: 全部）
+	const int level = m_player->GetSpeedSystem().GetLevel();
+	int target = 0;
+	if (level >= BGM_FULL_LEVEL)
+	{
+		target = 2;
+	}
+	else if (level >= BGM_LV3_LEVEL)
+	{
+		target = 1;
+	}
+
+	// 聞かせる層を 1 に、ほかを 0 に、BGM_LAYER_FADE_TIME 秒かけて近づける
+	// 聞こえない層も音量 0 で鳴らし続ける（止めると、次に鳴らしたときに曲の頭から始まって、ほかの層とずれるため）
+	const float step = g_gameTime->GetFrameDeltaTime() / BGM_LAYER_FADE_TIME;
+	for (int i = 0; i < BGM_LAYER_NUM; i++)
+	{
+		float& rate = m_bgmLayerRates[i];
+		rate = (i == target) ? min(rate + step, 1.0f) : max(rate - step, 0.0f);
+		nsSound::SetLoop(BGM_LAYERS[i], true, rate);
+	}
 }
 
 void Game::BuildLoadTasks()
@@ -372,14 +422,13 @@ void Game::BuildLoadTasks()
 			return m_hud.InitNextPart();
 		});
 
-	// 画面の光・ギミックが見るプレイヤー・BGM・「GOAL」の文字
+	// 画面の光・ギミックが見るプレイヤー・「GOAL」の文字（BGM はタイトルの BGM と重ならないように、遊び始めてから UpdateBgm で鳴らす）
 	m_loadTasks.push_back([this]()
 		{
 			LoadTimer timer("Hud::Flash");
 			m_levelUpFlash.Init(m_player);
 			m_defeatFlash.Init(m_player);
 			m_stage.SetPlayer(m_player);
-			nsSound::SetLoop(EnSound::Bgm, true);
 
 			const char* goalText = "GOAL";
 			m_goalText.Init(static_cast<int>(strlen(goalText)), GOAL_TEXT_HEIGHT, HudText::Align::Center);
@@ -454,6 +503,7 @@ void Game::Reset()
 	m_speedAura.Reset();
 	m_speedLines.Reset();
 	m_goalTimer = 0.0f;
+	m_wasOverdrive = false;
 	m_enemySpawner.Reset();
 }
 

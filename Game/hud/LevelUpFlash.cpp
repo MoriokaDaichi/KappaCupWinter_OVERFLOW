@@ -2,6 +2,7 @@
 #include "hud/LevelUpFlash.h"
 
 #include "actor/BattleCharacter.h"
+#include "sound/GameSound.h"
 
 namespace
 {
@@ -38,10 +39,12 @@ void LevelUpFlash::Update()
 	if (level > m_lastLevel)
 	{
 		m_flashTimer = FLASH_TIME;
+		nsSound::Play(EnSound::LevelUp);
 	}
 	else if (level < m_lastLevel)
 	{
 		m_downTimer = DOWN_TIME;
+		nsSound::Play(EnSound::LevelDown);
 	}
 	m_lastLevel = level;
 

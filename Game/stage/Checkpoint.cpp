@@ -3,6 +3,7 @@
 
 #include "actor/BattleCharacter.h"
 #include "param/GameParam.h"
+#include "sound/GameSound.h"
 
 void Checkpoint::Init(BattleCharacter* player)
 {
@@ -35,6 +36,7 @@ void Checkpoint::Update()
 	if (position.y < FALL_HEIGHT)
 	{
 		m_signalLostTimer = SIGNAL_LOST_TIME;
+		nsSound::Play(EnSound::SignalLost);
 	}
 }
 
