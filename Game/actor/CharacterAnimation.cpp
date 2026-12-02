@@ -12,6 +12,7 @@ namespace
 		EnCharacterAnim::Swing,		// Swing
 		EnCharacterAnim::Stun,		// Stun
 		EnCharacterAnim::Idle,		// Fly（飛ぶキャラ CRAWLER はアニメーションを持たない。持たせるなら浮いている形の Idle を使う）
+		EnCharacterAnim::Swing,		// Dash（腕を上げたスイングの形のまま体を寝かせると、腕が前へ伸びた突撃の形になる）
 	};
 	static_assert(ARRAYSIZE(STATE_TO_ANIM) == static_cast<int>(EnCharacterState::Num),
 		"STATE_TO_ANIM を EnCharacterState に合わせてください");

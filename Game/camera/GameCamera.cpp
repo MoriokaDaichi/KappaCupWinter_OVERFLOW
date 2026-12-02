@@ -29,6 +29,13 @@ void GameCamera::Update()
 		return;
 	}
 
+	if (m_isBreachView)
+	{
+		UpdateBreachView();
+		g_camera3D->Update();
+		return;
+	}
+
 	Rotate();
 	UpdateSpeedRate();
 	UpdateWallSide();
@@ -222,6 +229,32 @@ Vector3 GameCamera::GetCameraRight() const
 	qYaw.Apply(right);
 
 	return right;
+}
+
+void GameCamera::StartBreachView(const float stopZ)
+{
+	m_isBreachView = true;
+	m_breachStopZ = stopZ;
+	m_breachX = m_player->GetPosition().x;
+	m_breachPivotY = m_player->GetPosition().y + m_param.breachTargetHeight;
+}
+
+void GameCamera::UpdateBreachView()
+{
+	const Vector3& player = m_player->GetPosition();
+
+	// 高さは追わない（切り替えた瞬間の高さのまま）。斜め上へ突撃する線が、画面の左下から右上へ見えるように
+	// プレイヤーより少し先に並び、止まる位置まで来たらそこで止まる（止まった後は、プレイヤーが画面の右へ抜けていく）
+	const float cameraZ = min(player.z + m_param.breachAhead, m_breachStopZ);
+
+	// 進む先（右）を広く見せるため、注視点はカメラより先に置く
+	const Vector3 target(m_breachX, m_breachPivotY, cameraZ + m_param.breachLookAhead);
+	const Vector3 position(m_breachX + m_param.breachSideDistance, m_breachPivotY + m_param.breachHeight, cameraZ);
+
+	g_camera3D->SetTarget(target);
+	g_camera3D->SetPosition(position);
+	g_camera3D->SetUp(Vector3::Up);
+	g_camera3D->SetViewAngle(Math::DegToRad(m_param.breachViewAngle));
 }
 
 void GameCamera::UpdateShoulder()

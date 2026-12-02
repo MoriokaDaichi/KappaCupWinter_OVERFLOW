@@ -14,6 +14,7 @@
 #include "actor/characterState/SwingState.h"
 #include "actor/characterState/StunState.h"
 #include "actor/characterState/FlyState.h"
+#include "actor/characterState/DashState.h"
 #include "debug/LoadTimer.h"
 #include <algorithm>
 
@@ -649,6 +650,9 @@ void BattleCharacter::AddStateById(const EnCharacterState id)
 		break;
 	case EnCharacterState::Fly:
 		m_stateMachine.AddState<FlyState>(id);
+		break;
+	case EnCharacterState::Dash:
+		m_stateMachine.AddState<DashState>(id);
 		break;
 	case EnCharacterState::Num:		// State ではない（個数）ので作らない
 		break;

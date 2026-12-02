@@ -33,7 +33,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CameraParam, distance, targetHeight, rotateSp
 	viewAngleNormal, viewAngleMax, viewAngleLerpRate, maxSpeedForFov, collisionRadius, nearClip, farClip, shoulderOffset,
 	levelUpViewAngleKick, levelUpKickTime, pivotFollowRate, swingPivotFollowRate, pivotMaxLag, speedPullBack,
 	wallRunRollAngle, wallRunRollRate, shoulderSwapTime, defeatViewAngleKick, defeatKickTime,
-	levelDownViewAngleKick, levelDownKickTime)
+	levelDownViewAngleKick, levelDownKickTime, breachSideDistance, breachHeight, breachTargetHeight, breachAhead,
+	breachLookAhead, breachStopDistance, breachViewAngle)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GravityParam, gravity, fallMultiplier, maxFallSpeed)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(AnchorParam, normalScale, lockedScale)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GrappleWireParam, thicknessScale)

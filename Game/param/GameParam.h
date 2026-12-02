@@ -201,6 +201,13 @@ struct CameraParam
 	float defeatKickTime = 0.0f;		///< 撃破で広げた視野角が戻るまでの時間（秒）
 	float levelDownViewAngleKick = 0.0f;	///< 速度 Lv が下がった瞬間に、視野角を変える量（度。マイナスで狭める）
 	float levelDownKickTime = 0.0f;		///< Lv ダウンで変えた視野角が戻るまでの時間（秒）
+	float breachSideDistance = 0.0f;	///< 突破の構図: プレイヤーの横（+X）へ離す距離（cm）
+	float breachHeight = 0.0f;			///< 突破の構図: 注視点からカメラを上げる高さ（cm）
+	float breachTargetHeight = 0.0f;	///< 突破の構図: 足元から注視点までの高さ（cm）
+	float breachAhead = 0.0f;			///< 突破の構図: カメラをプレイヤーより前（+Z）に置く距離（cm）
+	float breachLookAhead = 0.0f;		///< 突破の構図: 注視点をカメラより前に置く距離（cm。進む先を広く見せる）
+	float breachStopDistance = 0.0f;	///< 突破の構図: 壁の手前の面からこの距離の所で、カメラが止まる（cm）
+	float breachViewAngle = 0.0f;		///< 突破の構図の視野角（度）
 };
 
 /** 重力の値（gravity.json） */

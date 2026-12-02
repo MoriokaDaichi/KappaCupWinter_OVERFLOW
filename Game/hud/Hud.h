@@ -23,11 +23,11 @@ public:
 	 * 読み込みでは 1 フレームに 1 回呼ぶ（シェーダーの準備が重いので、1 フレームに集めないため）
 	 */
 	bool InitNextPart();
-	/** 案内を進め、タイムを進める。タイムは巨大ファイアウォールを突破したら止める（毎フレーム Game の Update から呼ぶ） */
+	/** 案内を進め、タイムを進める。タイムは巨大ファイアウォールの手前の判定の線を越えたら止める（毎フレーム Game の Update から呼ぶ） */
 	void Update();
 	/** タイムを 0 に戻し、案内を最初からにし、メーターの Lv の演出を止める（最初からやり直すとき） */
 	void Reset() { m_time = 0.0f; m_levelTimeSum = 0.0f; m_historyTimer = 0.0f; m_levelHistory.clear(); m_tutorial.Reset(); m_hitMarker.Reset(); m_speedMeter.Reset(); }
-	/** 経過時間（秒）を返す。突破したら止まるので、クリアのタイムになる（リザルトに渡す） */
+	/** 経過時間（秒）を返す。判定の線を越えたら止まるので、クリアのタイムになる（リザルトに渡す） */
 	float GetTime() const { return m_time; }
 	/** タイムが進んでいた間の、速度 Lv の平均を返す（リザルトのランクに使う） */
 	float GetAverageLevel() const { return (m_time > 0.0f) ? m_levelTimeSum / m_time : 1.0f; }
@@ -85,8 +85,8 @@ private:
 
 	const BattleCharacter* m_player = nullptr;			///< 見るプレイヤー（借りているだけ）
 	const Checkpoint* m_checkpoint = nullptr;			///< 今のチェックポイントを聞く相手（借りているだけ）
-	const GiantFirewall* m_giantFirewall = nullptr;		///< 突破したかを聞く相手（借りているだけ）
-	float m_time = 0.0f;								///< 経過時間（秒）。突破したら止まる
+	const GiantFirewall* m_giantFirewall = nullptr;		///< 判定の線を越えたかを聞く相手（借りているだけ）
+	float m_time = 0.0f;								///< 経過時間（秒）。判定の線を越えたら止まる
 	float m_levelTimeSum = 0.0f;						///< 速度 Lv × 経過時間 の合計（タイムで割ると平均の Lv）
 	float m_historyTimer = 0.0f;						///< 前に速度 Lv を記録してからの秒数
 	std::vector<float> m_levelHistory;					///< HISTORY_INTERVAL 秒ごとの速度 Lv（針の割合を足したもの）

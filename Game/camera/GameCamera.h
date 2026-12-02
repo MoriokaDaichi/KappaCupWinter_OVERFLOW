@@ -17,6 +17,13 @@ public:
 	void SetTarget(const BattleCharacter* player) { m_player = player; }
 	/** 入力を受け取る */
 	void SetInput(const InputManager* input) { m_input = input; }
+	/**
+	 * 巨大ファイアウォールの突破の構図に切り替える（FirewallBreach が、判定の線を越えた瞬間に 1 回呼ぶ）
+	 * プレイヤーの横（+X 側）に並んで追いかけ（高さは追わない）、stopZ まで来たらカメラだけ止まる。プレイヤーは画面の右上へ抜けていく
+	 */
+	void StartBreachView(const float stopZ);
+	/** 突破の構図をやめて、ふだんの後ろからのカメラに戻す（最初からやり直すとき） */
+	void EndBreachView() { m_isBreachView = false; }
 
 private:
 	/** スティックでカメラの向きを回す */
@@ -33,6 +40,8 @@ private:
 	Vector3 GetCameraRight() const;
 	/** 肩の位置を決める。壁走り中は壁の反対の肩、それ以外はボタンで選んだ肩へ、shoulderSwapTime 秒で動かす */
 	void UpdateShoulder();
+	/** 突破の構図の位置・注視点・視野角を決めてカメラに渡す（スティックでは回さない） */
+	void UpdateBreachView();
 
 private:
 	const CameraParam& m_param = nsGameParam::Get().camera;	///< 調整用の値（Assets/param/camera.json）
@@ -59,4 +68,8 @@ private:
 	int m_wallSide = 0;						///< 壁走り中の壁の側（画面の右 +1、左 -1、壁走りでないか壁がなければ 0）
 	int m_shoulderSide = 1;					///< ボタンで選んだ肩（右 +1 ／ 左 -1）。最初は +1
 	float m_shoulder = 1.0f;				///< 今の肩の位置（-1〜+1）。目標へ少しずつ動く
+	bool m_isBreachView = false;			///< 突破の構図か
+	float m_breachStopZ = 0.0f;				///< 突破の構図で、カメラが止まる Z
+	float m_breachX = 0.0f;					///< 突破の構図の、プレイヤーの横の位置（構図が左右にぶれないように、切り替えた瞬間の X に固定する）
+	float m_breachPivotY = 0.0f;			///< 突破の構図の注視点の高さ（切り替えた瞬間に決めて、追わない）
 };

@@ -25,5 +25,12 @@
   "defeatViewAngleKick": 3.0,
   "defeatKickTime": 0.25,
   "levelDownViewAngleKick": -4.0,
-  "levelDownKickTime": 0.35
+  "levelDownKickTime": 0.35,
+  "breachSideDistance": 1600.0,
+  "breachHeight": 150.0,
+  "breachTargetHeight": 500.0,
+  "breachAhead": 400.0,
+  "breachLookAhead": 500.0,
+  "breachStopDistance": 900.0,
+  "breachViewAngle": 65.0
 }

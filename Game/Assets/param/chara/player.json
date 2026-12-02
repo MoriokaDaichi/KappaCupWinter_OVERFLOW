@@ -1,7 +1,7 @@
 {
   "model": "Assets/modelData/player/hero.tkm",
   "abilities": [ "Grapple", "Gun" ],
-  "states": [ "Idle", "Run", "Air", "WallRun", "Swing", "Stun" ],
+  "states": [ "Idle", "Run", "Air", "WallRun", "Swing", "Stun", "Dash" ],
   "transitions": [
     { "from": "Any",     "when": [ "GrappleStart" ],                    "to": "Swing" },
 

@@ -109,7 +109,9 @@ void Game::Update()
 		m_playerController.SetInput(&input);
 		m_isInputRestorePending = false;
 	}
-	if (input.IsTrigger(EnInputAction::Pause))
+	// 突破の演出の間は、ポーズもやり直しもさせない（演出の途中でプレイヤーやカメラを戻すと、演出と食い違うため）
+	const bool isBreaching = m_firewallBreach.IsActive();
+	if (input.IsTrigger(EnInputAction::Pause) && !isBreaching)
 	{
 		SetPaused(true);
 		return;
@@ -118,7 +120,8 @@ void Game::Update()
 	m_debugManager.Update();
 	// Back ボタン（キーボードはスペース）でも最初からやり直せる。デバッグ画面のない Release でも使える（試遊会用）
 	const bool isRestartPressed = InputManager::GetInstance().IsTrigger(EnInputAction::Restart);
-	if (m_debugManager.ConsumeResetRequest() || isRestartPressed)
+	const bool isResetRequested = m_debugManager.ConsumeResetRequest();
+	if ((isResetRequested || isRestartPressed) && !isBreaching)
 	{
 		Reset();
 	}
@@ -126,6 +129,8 @@ void Game::Update()
 	m_enemySpawner.Update();
 	m_checkpoint.Update();
 	m_giantFirewall.Update();
+	// 判定の線を越えたかを見るので、巨大ファイアウォールの後に動かす
+	m_firewallBreach.Update();
 	m_hud.Update();
 	m_levelUpFlash.Update();
 	m_defeatFlash.Update();
@@ -155,19 +160,10 @@ void Game::Update()
 	m_wasOverdrive = isOverdrive;
 	UpdateBgm();
 
-	// 突破したら、GOAL の文字を少し見せてからリザルトへ
-	if (m_giantFirewall.IsBroken())
+	// 突破の演出（GOAL か ACCESS DENIED）を見せ終わったら、リザルトへ
+	if (m_firewallBreach.IsFinished())
 	{
-		// 突破した最初のフレームに、ゴールの音を鳴らす
-		if (m_goalTimer <= 0.0f)
-		{
-			nsSound::Play(EnSound::Goal);
-		}
-		m_goalTimer += g_gameTime->GetFrameDeltaTime();
-		if (m_goalTimer >= GOAL_TO_RESULT_TIME)
-		{
-			StartLeave(LEAVE_TO_RESULT);
-		}
+		StartLeave(LEAVE_TO_RESULT);
 	}
 }
 
@@ -242,7 +238,7 @@ void Game::UpdateLeave()
 	if (m_leaveTo == LEAVE_TO_RESULT)
 	{
 		ResultScene* result = NewGO<ResultScene>(0, "result");
-		result->SetResult(m_hud.GetTime(), m_hud.GetAverageLevel(), m_player->GetDefeatCount(), m_hud.GetLevelHistory());
+		result->SetResult(m_hud.GetTime(), m_hud.GetAverageLevel(), m_player->GetDefeatCount(), m_hud.GetLevelHistory(), m_firewallBreach.IsCleared());
 	}
 	else
 	{
@@ -422,19 +418,15 @@ void Game::BuildLoadTasks()
 			return m_hud.InitNextPart();
 		});
 
-	// 画面の光・ギミックが見るプレイヤー・「GOAL」の文字（BGM はタイトルの BGM と重ならないように、遊び始めてから UpdateBgm で鳴らす）
+	// 画面の光・ギミックが見るプレイヤー・突破の演出（BGM はタイトルの BGM と重ならないように、遊び始めてから UpdateBgm で鳴らす）
+	// 突破の演出はカメラ・オーラ・巨大ファイアウォールを借りるだけ（オーラの準備は後の作業だが、使うのは遊び始めてから）
 	m_loadTasks.push_back([this]()
 		{
 			LoadTimer timer("Hud::Flash");
 			m_levelUpFlash.Init(m_player);
 			m_defeatFlash.Init(m_player);
 			m_stage.SetPlayer(m_player);
-
-			const char* goalText = "GOAL";
-			m_goalText.Init(static_cast<int>(strlen(goalText)), GOAL_TEXT_HEIGHT, HudText::Align::Center);
-			m_goalText.SetText(goalText);
-			m_goalText.SetPosition(Vector2(0.0f, GOAL_FONT_Y));
-			m_goalText.SetColor(Vector4(0.0f, 0.9f, 1.0f, 1.0f));
+			m_firewallBreach.Init(m_player, &m_playerController, m_gameCamera, &m_speedAura, &m_giantFirewall);
 			return true;
 		});
 
@@ -496,13 +488,13 @@ void Game::Reset()
 	m_player->Respawn(Vector3(playerStart[0], playerStart[1], playerStart[2]));
 	m_checkpoint.Reset();
 	m_giantFirewall.Reset();
+	m_firewallBreach.Reset();
 	m_hud.Reset();
 	m_defeatFlash.Reset();
 	m_defeatBurst.Reset();
 	m_levelUpFlash.Reset();
 	m_speedAura.Reset();
 	m_speedLines.Reset();
-	m_goalTimer = 0.0f;
 	m_wasOverdrive = false;
 	m_enemySpawner.Reset();
 }
@@ -515,23 +507,28 @@ void Game::Render(RenderContext& rc)
 		return;
 	}
 
+	// 突破の演出の間は、横からの構図を見せるので、HUD・集中線・照準などの画面の飾りを出さない
+	const bool isBreaching = m_firewallBreach.IsActive();
+
 	m_stage.Draw(rc);
 	m_speedAura.Draw(rc);
 	// 集中線と端の色は、ほかの 2D（光・HUD）より下に重ねる
-	m_speedLines.Draw(rc);
+	if (!isBreaching)
+	{
+		m_speedLines.Draw(rc);
+	}
 	m_levelUpFlash.Draw(rc);
 	m_defeatFlash.Draw(rc);
 	// 殻は HUD の下、撃破の光はメーターの上に重ねる（2D は登録した順に描かれる）
-	m_defeatBurst.DrawShell();
-	m_hud.Draw(rc);
-	m_defeatBurst.DrawSparks();
-	m_lockOnHud.Draw(rc);
-	m_giantFirewall.Draw(rc);
-
-	if (m_giantFirewall.IsBroken())
+	if (!isBreaching)
 	{
-		m_goalText.Draw();
+		m_defeatBurst.DrawShell();
+		m_hud.Draw(rc);
+		m_defeatBurst.DrawSparks();
+		m_lockOnHud.Draw(rc);
 	}
+	m_giantFirewall.Draw(rc);
+	m_firewallBreach.Draw();
 
 	// メニューは HUD の上に重ねるので、最後に描く
 	if (m_isPaused)

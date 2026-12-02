@@ -13,12 +13,13 @@ namespace
 	const Vector4 GRID_COLOR(1.0f, 0.17f, 0.84f, 1.0f);		///< 背景の格子のマゼンタ（タイトルと見分ける）
 	const Vector4 HEADER_COLOR(1.0f, 0.17f, 0.84f, 1.0f);	///< 「RESULT」のマゼンタ
 	const Vector4 SUB_COLOR(0.0f, 0.9f, 1.0f, 1.0f);		///< 「FIREWALL BREACHED」のシアン
+	const Vector4 FAIL_SUB_COLOR(1.0f, 0.17f, 0.84f, 1.0f);	///< 失敗の文字のマゼンタ
 	const Vector4 LABEL_COLOR(0.0f, 0.9f, 1.0f, 1.0f);		///< 見出しのシアン（HUD と同じ）
 	const Vector4 VALUE_COLOR(1.0f, 1.0f, 1.0f, 1.0f);		///< 値の白
 	const Vector4 GOLD_COLOR(1.0f, 0.83f, 0.0f, 1.0f);		///< ランクの枠と「RANK」の金（#ffd400）
 	const Vector4 PRESS_COLOR(1.0f, 1.0f, 1.0f, 1.0f);		///< 「PRESS [A] TITLE」の白
 
-	/** ランクの文字の色（S は金、A はシアン、B は白、C は灰色） */
+	/** ランクの文字の色（S は金、A はシアン、B は白、C と F（失敗）は灰色） */
 	Vector4 RankColor(const char rank)
 	{
 		switch (rank)
@@ -68,16 +69,23 @@ namespace
 	}
 }
 
-void ResultScene::SetResult(const float clearTime, const float averageLevel, const int defeatCount, const std::vector<float>& levelHistory)
+void ResultScene::SetResult(const float clearTime, const float averageLevel, const int defeatCount, const std::vector<float>& levelHistory, const bool isCleared)
 {
 	m_clearTime = clearTime;
 	m_averageLevel = averageLevel;
 	m_defeatCount = defeatCount;
+	m_isCleared = isCleared;
 	m_graph.SetHistory(levelHistory, clearTime);
 }
 
 char ResultScene::CalcRank() const
 {
+	// 突破できなかったら、タイムや速さにかかわらず F
+	if (!m_isCleared)
+	{
+		return 'F';
+	}
+
 	const ResultParam& param = nsGameParam::Get().result;
 
 	// タイムの点: timeBest 以下で 1、timeWorst 以上で 0、その間はまっすぐ
@@ -155,7 +163,14 @@ bool ResultScene::Start()
 
 	// HudText は 1 つに 32 文字まで
 	InitText(m_header, "RESULT", HEADER_HEIGHT, HudText::Align::Left, HEADER_COLOR);
-	InitText(m_sub, "FIREWALL BREACHED", SUB_HEIGHT, HudText::Align::Left, SUB_COLOR);
+	if (m_isCleared)
+	{
+		InitText(m_sub, "FIREWALL BREACHED", SUB_HEIGHT, HudText::Align::Left, SUB_COLOR);
+	}
+	else
+	{
+		InitText(m_sub, "ACCESS DENIED // BREACH FAILED", SUB_HEIGHT, HudText::Align::Left, FAIL_SUB_COLOR);
+	}
 	InitText(m_timeLabel, "TIME", LABEL_HEIGHT, HudText::Align::Left, LABEL_COLOR);
 	InitText(m_levelLabel, "AVG SPEED LV", LABEL_HEIGHT, HudText::Align::Left, LABEL_COLOR);
 	InitText(m_defeatLabel, "DEFEATS", LABEL_HEIGHT, HudText::Align::Left, LABEL_COLOR);

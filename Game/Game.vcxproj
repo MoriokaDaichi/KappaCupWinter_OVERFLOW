@@ -239,9 +239,11 @@
     <ClCompile Include="camera\GameCamera.cpp" />
     <ClCompile Include="camera\ScreenPosition.cpp" />
     <ClCompile Include="actor\characterState\FlyState.cpp" />
+    <ClCompile Include="actor\characterState\DashState.cpp" />
     <ClCompile Include="collision\RayCast.cpp" />
     <ClCompile Include="controller\AIController.cpp" />
     <ClCompile Include="controller\PlayerController.cpp" />
+    <ClCompile Include="controller\BreachController.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="gimmick\Anchor.cpp" />
     <ClCompile Include="gimmick\DashPad.cpp" />
@@ -249,6 +251,7 @@
     <ClCompile Include="gimmick\LaserWall.cpp" />
     <ClCompile Include="gimmick\GimmickView.cpp" />
     <ClCompile Include="gimmick\GiantFirewall.cpp" />
+    <ClCompile Include="gimmick\FirewallBreach.cpp" />
     <ClCompile Include="gimmick\Gimmick.cpp" />
     <ClCompile Include="grapple\AnchorLocker.cpp" />
     <ClCompile Include="grapple\Grapple.cpp" />
@@ -313,12 +316,14 @@
     <ClInclude Include="actor\characterState\StateTransition.h" />
     <ClInclude Include="actor\characterState\TransitionTable.h" />
     <ClInclude Include="actor\characterState\FlyState.h" />
+    <ClInclude Include="actor\characterState\DashState.h" />
     <ClInclude Include="debug\LoadTimer.h" />
     <ClInclude Include="gimmick\DashPad.h" />
     <ClInclude Include="gimmick\ElectricFence.h" />
     <ClInclude Include="gimmick\LaserWall.h" />
     <ClInclude Include="gimmick\GimmickView.h" />
     <ClInclude Include="gimmick\GiantFirewall.h" />
+    <ClInclude Include="gimmick\FirewallBreach.h" />
     <ClInclude Include="gimmick\Gimmick.h" />
     <ClInclude Include="param\NameToEnum.h" />
     <ClInclude Include="actor\Character.h" />
@@ -336,6 +341,7 @@
     <ClInclude Include="controller\AIController.h" />
     <ClInclude Include="controller\IController.h" />
     <ClInclude Include="controller\PlayerController.h" />
+    <ClInclude Include="controller\BreachController.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="gimmick\Anchor.h" />
     <ClInclude Include="grapple\AnchorLocker.h" />

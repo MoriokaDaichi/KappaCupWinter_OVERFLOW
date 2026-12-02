@@ -100,7 +100,8 @@ void Hud::Update()
 	// ヒットマークもタイムが止まった後も動かす（突破の後に倒しても出るように）
 	m_hitMarker.Update();
 
-	if (m_giantFirewall != nullptr && m_giantFirewall->IsBroken())
+	// 巨大ファイアウォールの手前の判定の線を越えたら、タイムを止める（突破の演出の長さで、タイムが変わらないように）
+	if (m_giantFirewall != nullptr && m_giantFirewall->IsReached())
 	{
 		return;
 	}
