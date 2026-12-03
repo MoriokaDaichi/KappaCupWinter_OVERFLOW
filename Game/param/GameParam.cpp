@@ -12,6 +12,45 @@
 #define JSON_DIAGNOSTICS 1
 #include "thirdParty/nlohmann/json.hpp"
 
+// 色や向きを、JSON の配列（[ x, y, z ] や [ r, g, b, a ]）からエンジンの Vector3・Vector4 へ読む
+// エンジンの型なので NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE が使えず、nlohmann/json の決まった形（adl_serializer）で書く
+namespace nlohmann
+{
+	template <>
+	struct adl_serializer<Vector3>
+	{
+		static void from_json(const json& j, Vector3& v)
+		{
+			if (!j.is_array() || j.size() != 3)
+			{
+				throw std::runtime_error("Vector3 needs [ x, y, z ]");
+			}
+			v.Set(j.at(0).get<float>(), j.at(1).get<float>(), j.at(2).get<float>());
+		}
+		static void to_json(json& j, const Vector3& v)
+		{
+			j = json::array({ v.x, v.y, v.z });
+		}
+	};
+
+	template <>
+	struct adl_serializer<Vector4>
+	{
+		static void from_json(const json& j, Vector4& v)
+		{
+			if (!j.is_array() || j.size() != 4)
+			{
+				throw std::runtime_error("Vector4 needs [ r, g, b, a ]");
+			}
+			v.Set(j.at(0).get<float>(), j.at(1).get<float>(), j.at(2).get<float>(), j.at(3).get<float>());
+		}
+		static void to_json(json& j, const Vector4& v)
+		{
+			j = json::array({ v.x, v.y, v.z, v.w });
+		}
+	};
+}
+
 // JSON → 構造体の対応。at() で読むので、キーがなければ例外になる（既定値で黙って動かない）
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Body, radius, height, chestHeight, tiltLerpRate, modelScale, hitRadius, hitHeight)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Move, groundAccel, groundDecel, airControl)
@@ -20,21 +59,24 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::WallRun, checkLength, normalY
 	stickSpeed, maxTime, jumpSpeedUp, jumpSpeedOut, reattachTime, tiltAngle)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Lock, maxDistance, maxAngle, angleWeight, distanceWeight, keepBonus)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Swing, wireShootSpeed, startLift, pullRate, reelSpeed, minRopeLength,
-	reelEase, pumpAccel, faceMinSpeed, maxSpeed, releaseBoost, releaseLift, releaseMinSpeed)
+	reelEase, pumpAccel, faceMinSpeed, maxSpeed, releaseBoost, releaseLift, releaseMinSpeed, hookSoundLead)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Animation::Clip, anim, file, loop)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Animation, clips, fastFallSpeed, landMinSpeed)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Animation, clips, fastFallSpeed, landMinSpeed, interpolateTime)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Hands, left, right, rightMiddle)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Health, maxHp, killBoost)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Turret, model, height, pivotHeight, muzzleHeight, muzzleForward, maxPitch)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Shooter, detectRange, aimTime, cooldownTime, leadRate)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Fly, speed, accel)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Stun, time)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Dash, upAngle, minSpeed)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Ai, stopDistance, patrolArriveDistance)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Outline, color, width)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CameraParam, distance, targetHeight, rotateSpeedX, rotateSpeedY, pitchMin, pitchMax,
 	viewAngleNormal, viewAngleMax, viewAngleLerpRate, maxSpeedForFov, collisionRadius, nearClip, farClip, shoulderOffset,
 	levelUpViewAngleKick, levelUpKickTime, pivotFollowRate, swingPivotFollowRate, pivotMaxLag, speedPullBack,
 	wallRunRollAngle, wallRunRollRate, shoulderSwapTime, defeatViewAngleKick, defeatKickTime,
 	levelDownViewAngleKick, levelDownKickTime, breachSideDistance, breachHeight, breachTargetHeight, breachAhead,
-	breachLookAhead, breachStopDistance, breachViewAngle)
+	breachLookAhead, breachStopDistance, breachViewAngle, shoulderWallMargin)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GravityParam, gravity, fallMultiplier, maxFallSpeed)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(AnchorParam, normalScale, lockedScale)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GrappleWireParam, thicknessScale)
@@ -47,8 +89,35 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(WarningLineParam, thickness, startThickness, 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TutorialParam::Message, z, text)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TutorialParam, showTime, messages)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SpeedParam, baseMin, baseMax, bonusMax, groundDecay, idleDecay, wallRunGain, levelUpSpeeds, maxSpeed, surgeSpeed, surgeDecay)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(EffectParam, hitScale, defeatScale, bulletScale, hitStopTime, hitShake)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SoundParam, bgm, run, jump, shoot, hit, defeat, explosion, damage, firewallBreak, grappleShoot, grappleHook, swing, dashPad, fenceShock, laserHit,
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GimmickParam::DashPad, boost, pushSpeed)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GimmickParam::ElectricFence, damage, postInterval)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GimmickParam::LaserWall, damage, onTime, offTime, warningTime, warningBlink, warningBrightness, postOffBrightness, humRange)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GimmickParam::Knockback, backSpeed, upSpeed)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GimmickParam::GiantFirewall, touchDistance, triggerDistance, bounceBackSpeed, bounceUpSpeed, breakEffectScale, flashTime, breakFlashColor, rejectFlashColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GimmickParam::Breach, goalToResultTime, failToResultTime, textHeight, textY, goalColor, failColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GameFlowParam, fadeTime, fallHeight, signalLostTime)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SoundParam::Mix, swingMinVolumeRate, swingMinPitch, swingMaxPitch, bgmLv3Level, bgmFullLevel, bgmLayerFadeTime)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(EffectParam::SpeedAura, depthOffset, overdriveFollowRate, directionFollowRate)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::Hud, screenMargin, labelHeight, valueHeight, valueOffsetY, crosshairSize, bracketSize, grappleTextOffsetX, grappleTabWidth, grappleTabHeight, grappleTabPadding, grappleTextHeight, signalLostHeight, signalLostJitter, signalLostShakeSteps, signalLostGhost, historyInterval, labelColor, valueColor, crosshairColor, grappleColor, signalLostColor, signalLostGhostColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::SpeedMeter, pulseTime, pulseNeedleKick, levelDownDim, glitchTime, glitchSwapTime, glitchStep, glitchJitter, glitchGhost, levelUpPop, shockTime, flameOverdriveRate, shockSize, meterSize, screenMargin, levelXRate, levelYRate, levelHeight, labelHeight, labelGap, labelYRate, speedHeight, levelColor, labelColor, overdriveColor, defeatPulseColor, levelUpColor, levelDownColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::TutorialHud, panelWidth, panelHeight, panelPositionY, textHeight, textLeftPadding, labelHeight, tabWidth, tabHeight, tabLeft, tabGap, labelLeftPadding, panelInTime, charInterval, fadeTime, fadeRise, textColor, accentColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::PauseMenu, headerHeight, headerY, itemHeight, itemTopY, itemSpacing, cursorWidth, cursorHeight, guideHeight, guideY, dimColor, headerColor, selectedColor, unselectedColor, cursorColor, guideColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::HitMarker, hitTime, defeatTime, hitSize, defeatSize, hitColor, defeatColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::DefeatFlash, flashTime, flashAlpha, flashColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::DefeatBurst, shellSize, shellAlpha, appearTime, appearStartScale, breakTime, sparkSize, sparkFlyTime, sparkDelayStep, sparkSpread, sparkEndScale, burstAngleStep, behindCameraY, shellColor, sparkColorA, sparkColorB)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::LevelUpFlash, flashTime, flashAlpha, downTime, flashColor, downColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::LockOn, ringSize, fillingColor, lockedColor, lockBoxColor, ringThickness)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::SpeedLines, slowFrameTime, fastFrameTime, startScale, lineAlpha, secondLayerStart, vignetteAlpha, overdriveFollowRate, lineColor, odLineColor, vignetteColor, odVignetteColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TextParam, glowStrength, glowAlpha)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ResultParam::Screen, fadeTime, rowInterval, firstRowTime, countTime, countTickInterval, graphTime, graphDrawTime, rankTime, stampTime, stampScale, flashTime, inputTime, headerHeight, subHeight, leftX, valueRightX, headerY, subY, labelHeight, valueHeight, rowTopY, rowSpacing, graphLabelY, graphLeftX, graphY, graphHeight, rankX, rankY, rankBoxWidth, rankBoxHeight, rankLabelHeight, rankLabelY, rankLetterHeight, rankLetterY, pressHeight, pressY, blinkSpeed, gridSpeed, gridColor, headerColor, subColor, failSubColor, labelColor, valueColor, goldColor, pressColor, rankSColor, rankAColor, rankBColor, rankOtherColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ResultParam::Graph, axisTextHeight, levelLabelGap, timeLabelGap, axisTextColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TitleParam, fadeInTime, tapTime, zoomTime, flashTime, diveTime, leaveTime, codeHeight, codeLeft, codeTopY, codeBottomY, codeSpacing, codeLineDelay, codeTypeSpeed, codeRefreshTime, logoWidth, logoHeight, logoY, logoGlitchScale, logoShake, glitchInterval, glitchTime, glitchWidth, glitchHeight, pressHeight, pressY, cursorBlinkTime, keyHeight, keyY, floatDigitHeight, diveDigitHeight, diveHeroSize, diveHeroStartScale, diveHeroEndScale, diveHeroSwaySpeed, diveHeroSwayAngle, cameraViewAngle, cameraNear, cameraFar, exposureScale, lightBrightness, touchSize, codeColor, alertColor, pressColor, keyColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GimmickParam, dashPad, electricFence, laserWall, knockback, giantFirewall, breach)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam, hud, speedMeter, tutorialHud, pauseMenu, hitMarker, defeatFlash, defeatBurst, levelUpFlash, lockOn, speedLines)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(EffectParam::SpeedFlame, startLevel, fullLevel, followRate)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StageLightParam, exposureScale, lightBrightness, lightDirection)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(EffectParam, hitScale, defeatScale, bulletScale, hitStopTime, hitShake, speedAura, speedFlame)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SoundParam, mix, bgm, run, jump, shoot, hit, defeat, explosion, damage, firewallBreak, grappleShoot, grappleHook, swing, dashPad, fenceShock, laserHit,
 	bgmLv1, bgmLv3, titleBgm, resultBgm, levelUp, levelDown, overdriveStart, overdriveLoop, signalLost, titleDive,
 	uiCursor, uiDecide, uiCancel, pauseOpen, resultCount, resultRank, lockOn, enemyCharge, laserHum, goal)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StageParam::Block, position, size)
@@ -58,7 +127,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StageParam::Section, name, blocks, panels, an
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StageParam, playerStart, giantFirewall, sections)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(DebugParam::WarpPoint, name, position)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(DebugParam, warpPoints)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ResultParam, timeBest, timeWorst, timeWeight, rankS, rankA, rankB)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ResultParam, timeBest, timeWorst, timeWeight, rankS, rankA, rankB, screen, graph)
 
 namespace
 {
@@ -91,13 +160,16 @@ void from_json(const nlohmann::json& j, CharacterParam::Transition& transition)
  * turret も書いたキャラだけが持つ（書かなければ、砲身なし）
  * shooter も書いたキャラだけが持つ（書かなければ、撃たない）
  * outline も書いたキャラだけが持つ（書かなければ、輪郭線なし）
+ * ai も書いたキャラだけが持つ（spawn.json に出す敵には要る。CheckSpawn で確かめる）
+ * stun・dash は、states に Stun・Dash を書いたキャラだけ必ず読む
  * 知らないキー（つづりの間違い）があれば止める（書かなくてもいいキーを打ち間違えると、黙って無視されてしまうため）
  */
 void from_json(const nlohmann::json& j, CharacterParam& param)
 {
-	static const std::array<const char*, 17> KNOWN_KEYS = {
+	static const std::array<const char*, 20> KNOWN_KEYS = {
 		"model", "abilities", "states", "transitions", "body", "move", "jump",
-		"wallRun", "lock", "swing", "animation", "hands", "health", "turret", "shooter", "fly", "outline"
+		"wallRun", "lock", "swing", "animation", "hands", "health", "turret", "shooter", "fly", "outline",
+		"stun", "dash", "ai"
 	};
 	for (auto it = j.begin(); it != j.end(); ++it)
 	{
@@ -151,6 +223,12 @@ void from_json(const nlohmann::json& j, CharacterParam& param)
 		j.at("outline").get_to(param.outline);
 	}
 
+	param.hasAi = j.contains("ai");
+	if (param.hasAi)
+	{
+		j.at("ai").get_to(param.ai);
+	}
+
 	if (Contains(param.states, "WallRun"))
 	{
 		j.at("wallRun").get_to(param.wallRun);
@@ -169,6 +247,16 @@ void from_json(const nlohmann::json& j, CharacterParam& param)
 	if (Contains(param.states, "Fly"))
 	{
 		j.at("fly").get_to(param.fly);
+	}
+
+	if (Contains(param.states, "Stun"))
+	{
+		j.at("stun").get_to(param.stun);
+	}
+
+	if (Contains(param.states, "Dash"))
+	{
+		j.at("dash").get_to(param.dash);
 	}
 }
 
@@ -197,8 +285,6 @@ namespace
 {
 	GameParam s_param;		///< 読んだ値。Get で返す
 	int s_reloadCount = 0;	///< 読み直しに成功した回数。GetReloadCount で返す
-
-	const char* const SOUND_PATH = "Assets/param/sound.json";	///< 音量のファイル（ほかの JSON とは別に読む）
 
 	/** 能力の名前が知っているものかを調べる。知らない名前なら、ファイル名つきで例外を投げる */
 	void CheckAbilities(const char* path, const CharacterParam& param)
@@ -396,6 +482,10 @@ namespace
 			{
 				throw std::runtime_error("Assets/param/spawn.json\nchara \"" + point.chara + "\" needs health");
 			}
+			if (!enemy->hasAi)
+			{
+				throw std::runtime_error("Assets/param/spawn.json\nchara \"" + point.chara + "\" needs ai");
+			}
 		}
 	}
 
@@ -511,8 +601,12 @@ namespace
 		ReadFile("Assets/param/spawn.json", out.spawn);
 		ReadFile("Assets/param/stage.json", out.stage);
 		ReadFile("Assets/param/effect.json", out.effect);
-		// sound.json はここでは読まない。タイトルが Start で先に読む（LoadSound）。ここは裏のスレッドで動くので、
-		// 同じ値をタイトルが音を鳴らしながら読んでいる間に書き換えないようにするため
+		// sound.json・title.json・text.json はここでは読まない。タイトルが Start で先に読む（LoadForTitle）。ここは裏のスレッドで動くので、
+		// 同じ値をタイトルが使っている間に書き換えないようにするため
+		ReadFile("Assets/param/gimmick.json", out.gimmick);
+		ReadFile("Assets/param/game.json", out.game);
+		ReadFile("Assets/param/hud.json", out.hud);
+		ReadFile("Assets/param/stage_light.json", out.stageLight);
 		ReadFile("Assets/param/camera.json", out.camera);
 		ReadFile("Assets/param/gravity.json", out.gravity);
 		ReadFile("Assets/param/anchor.json", out.anchor);
@@ -541,6 +635,14 @@ namespace
 			throw std::runtime_error("gun.json: levels count is wrong");
 		}
 	}
+
+	/** タイトルで使う JSON を、out に読む（ほかの JSON とは別に、メインのスレッドで読む） */
+	void ReadForTitle(GameParam& out)
+	{
+		ReadFile("Assets/param/sound.json", out.sound);
+		ReadFile("Assets/param/title.json", out.title);
+		ReadFile("Assets/param/text.json", out.text);
+	}
 }
 
 namespace nsGameParam
@@ -558,11 +660,11 @@ namespace nsGameParam
 		}
 	}
 
-	void LoadSound()
+	void LoadForTitle()
 	{
 		try
 		{
-			ReadFile(SOUND_PATH, s_param.sound);
+			ReadForTitle(s_param);
 		}
 		catch (const std::runtime_error& e)
 		{
@@ -578,7 +680,7 @@ namespace nsGameParam
 		try
 		{
 			ReadAll(param);
-			ReadFile(SOUND_PATH, param.sound);
+			ReadForTitle(param);
 		}
 		catch (const std::runtime_error& e)
 		{

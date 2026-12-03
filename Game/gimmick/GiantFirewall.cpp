@@ -6,13 +6,6 @@
 #include "effect/EffectManager.h"
 #include "sound/GameSound.h"
 
-namespace
-{
-	// Vector4 は constexpr にできないので、クラスの定数ではなくここに置く
-	const Vector4 BREAK_FLASH_COLOR(1.0f, 1.0f, 1.0f, 1.0f);		///< 突破したときの光（白）
-	const Vector4 REJECT_FLASH_COLOR(1.0f, 0.17f, 0.84f, 1.0f);		///< 弾き返されたときの光（マゼンタ）
-}
-
 void GiantFirewall::Init(BattleCharacter* player)
 {
 	m_player = player;
@@ -98,7 +91,7 @@ void GiantFirewall::Update()
 	if (m_flashTimer > 0.0f)
 	{
 		m_flashTimer = max(m_flashTimer - g_gameTime->GetFrameDeltaTime(), 0.0f);
-		m_flash.SetMulColor(Vector4(m_flashColor.x, m_flashColor.y, m_flashColor.z, m_flashTimer / FLASH_TIME));
+		m_flash.SetMulColor(Vector4(m_flashColor.x, m_flashColor.y, m_flashColor.z, m_flashTimer / m_gimmickParam.giantFirewall.flashTime));
 		m_flash.Update();
 	}
 
@@ -118,7 +111,7 @@ void GiantFirewall::Update()
 	const float front = GetFrontZ();								// 手前の面（プレイヤーが来る側）
 	const float back = wall.position[2] + wall.size[2] * 0.5f;	// 奥の面
 
-	const bool isTouchZ = player.z >= front - TOUCH_DISTANCE && player.z <= back;
+	const bool isTouchZ = player.z >= front - m_gimmickParam.giantFirewall.touchDistance && player.z <= back;
 	const bool isTouchX = fabsf(player.x - wall.position[0]) <= halfX;
 	const bool isTouchY = player.y >= wall.position[1] - halfY && player.y <= wall.position[1] + halfY;
 
@@ -152,7 +145,7 @@ void GiantFirewall::UpdateReach()
 	// 壁の正面（横と高さが壁の中）で、線より奥へ来たら越えた
 	const bool isInFrontX = fabsf(player.x - wall.position[0]) <= wall.size[0] * 0.5f;
 	const bool isInFrontY = fabsf(player.y - wall.position[1]) <= wall.size[1] * 0.5f;
-	if (!(isInFrontX && isInFrontY && player.z >= GetFrontZ() - TRIGGER_DISTANCE))
+	if (!(isInFrontX && isInFrontY && player.z >= GetFrontZ() - m_gimmickParam.giantFirewall.triggerDistance))
 	{
 		return;
 	}
@@ -183,8 +176,8 @@ void GiantFirewall::Draw(RenderContext& rc)
 
 void GiantFirewall::Break()
 {
-	m_flashTimer = FLASH_TIME;
-	m_flashColor = BREAK_FLASH_COLOR;
+	m_flashTimer = m_gimmickParam.giantFirewall.flashTime;
+	m_flashColor = m_gimmickParam.giantFirewall.breakFlashColor;
 
 	ReleaseBody();
 	m_isBroken = true;
@@ -192,21 +185,21 @@ void GiantFirewall::Break()
 	const Vector3 chest = m_player->GetChestPosition();
 	const Vector3 position(chest.x, chest.y, GetFrontZ());
 
-	nsEffect::Play(EnEffect::Defeat, position, BREAK_EFFECT_SCALE);
+	nsEffect::Play(EnEffect::Defeat, position, m_gimmickParam.giantFirewall.breakEffectScale);
 	nsSound::Play(EnSound::FirewallBreak);
 }
 
 void GiantFirewall::Bounce()
 {
 	// しびれさせてはじく（しびれている間は入力が効かないので、はじかれた勢いがそのまま見える）
-	m_player->Stun(Vector3(0.0f, BOUNCE_UP_SPEED, -BOUNCE_BACK_SPEED));
+	m_player->Stun(Vector3(0.0f, m_gimmickParam.giantFirewall.bounceUpSpeed, -m_gimmickParam.giantFirewall.bounceBackSpeed));
 	nsSound::Play(EnSound::FenceShock);
 
 	// 線を越えた後なら、突破の失敗にする（線の外で触れたときは、ふだんどおりやり直せる）
 	if (m_isReached)
 	{
 		m_isRejected = true;
-		m_flashTimer = FLASH_TIME;
-		m_flashColor = REJECT_FLASH_COLOR;
+		m_flashTimer = m_gimmickParam.giantFirewall.flashTime;
+		m_flashColor = m_gimmickParam.giantFirewall.rejectFlashColor;
 	}
 }

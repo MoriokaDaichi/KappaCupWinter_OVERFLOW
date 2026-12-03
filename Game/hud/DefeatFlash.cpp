@@ -3,12 +3,6 @@
 
 #include "actor/BattleCharacter.h"
 
-namespace
-{
-	// Vector4 は constexpr にできないので、クラスの定数ではなくここに置く
-	const Vector3 FLASH_COLOR(1.0f, 0.95f, 0.9f);		///< 光の色（少しだけ暖かい白）
-}
-
 void DefeatFlash::Init(const BattleCharacter* player)
 {
 	m_player = player;
@@ -34,14 +28,14 @@ void DefeatFlash::Update()
 	const int defeatCount = m_player->GetDefeatCount();
 	if (defeatCount != m_lastDefeatCount)
 	{
-		m_flashTimer = FLASH_TIME;
+		m_flashTimer = m_hudParam.defeatFlash.flashTime;
 	}
 	m_lastDefeatCount = defeatCount;
 
 	if (m_flashTimer > 0.0f)
 	{
 		m_flashTimer = max(m_flashTimer - g_gameTime->GetFrameDeltaTime(), 0.0f);
-		m_flash.SetMulColor(Vector4(FLASH_COLOR.x, FLASH_COLOR.y, FLASH_COLOR.z, m_flashTimer / FLASH_TIME * FLASH_ALPHA));
+		m_flash.SetMulColor(Vector4(m_hudParam.defeatFlash.flashColor.x, m_hudParam.defeatFlash.flashColor.y, m_hudParam.defeatFlash.flashColor.z, m_flashTimer / m_hudParam.defeatFlash.flashTime * m_hudParam.defeatFlash.flashAlpha));
 		m_flash.Update();
 	}
 }

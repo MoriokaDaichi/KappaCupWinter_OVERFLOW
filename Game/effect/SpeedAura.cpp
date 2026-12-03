@@ -51,7 +51,7 @@ void SpeedAura::Update()
 	const SpeedSystem& speed = m_player->GetSpeedSystem();
 	m_strength = nsSpeedFlame::Follow(m_strength, speed, dt);
 	const float overdriveTarget = speed.IsOverdrive() ? 1.0f : 0.0f;
-	m_overdrive += (overdriveTarget - m_overdrive) * min(OVERDRIVE_FOLLOW_RATE * dt, 1.0f);
+	m_overdrive += (overdriveTarget - m_overdrive) * min(m_effectParam.speedAura.overdriveFollowRate * dt, 1.0f);
 
 	// 進む向きをなめらかに追いかける（止まっているときは 0 へ。オーラは上へ立ちのぼるだけになる）
 	Vector3 target = m_player->GetMoveSpeed();
@@ -63,7 +63,7 @@ void SpeedAura::Update()
 	{
 		target = Vector3::Zero;
 	}
-	m_moveDirection += (target - m_moveDirection) * min(DIRECTION_FOLLOW_RATE * dt, 1.0f);
+	m_moveDirection += (target - m_moveDirection) * min(m_effectParam.speedAura.directionFollowRate * dt, 1.0f);
 
 	if (m_strength < nsSpeedFlame::HIDE_STRENGTH)
 	{
@@ -74,7 +74,7 @@ void SpeedAura::Update()
 	const Vector3 chest = m_player->GetChestPosition();
 	Vector3 away = chest - g_camera3D->GetPosition();
 	away.Normalize();
-	const Vector3 center = chest + away * DEPTH_OFFSET;
+	const Vector3 center = chest + away * m_effectParam.speedAura.depthOffset;
 
 	// モデルの位置と大きさは、エンジンが画面の外かを調べるのに使うので、板が入る箱にしておく（形はシェーダーで作り直す）
 	const float sizeScale = HALF_SIZE;

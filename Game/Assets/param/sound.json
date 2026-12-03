@@ -33,5 +33,13 @@
   "lockOn": 0.5,
   "enemyCharge": 0.6,
   "laserHum": 0.6,
-  "goal": 1.0
+  "goal": 1.0,
+  "mix": {
+    "swingMinVolumeRate": 0.3,
+    "swingMinPitch": 0.85,
+    "swingMaxPitch": 1.3,
+    "bgmLv3Level": 3,
+    "bgmFullLevel": 5,
+    "bgmLayerFadeTime": 1.0
+  }
 }

@@ -100,6 +100,6 @@ void CharacterAnimation::Play(const EnCharacterAnim anim, const bool isRestart)
 		return;
 	}
 
-	m_model->PlayAnimation(static_cast<int>(anim), INTERPOLATE_TIME);
+	m_model->PlayAnimation(static_cast<int>(anim), m_param->interpolateTime);
 	m_currentAnim = anim;
 }

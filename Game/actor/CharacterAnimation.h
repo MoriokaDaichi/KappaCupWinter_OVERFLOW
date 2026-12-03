@@ -63,10 +63,9 @@ private:
 	EnCharacterAnim SelectAirAnimation(const float verticalSpeed) const;
 
 private:
-	static constexpr float INTERPOLATE_TIME = 0.2f;	///< アニメーションを切り替えるときに、前のものとなめらかにつなぐ時間（秒）。調整は遷移のタスクで JSON に出す
 
 	std::vector<AnimationClip> m_clips = std::vector<AnimationClip>(static_cast<int>(EnCharacterAnim::Num));	///< アニメーション（ModelRender が借りるので、ここで持つ）
-	const CharacterParam::Animation* m_param = nullptr;	///< 落下・着地の速さの境目（Load で受け取る）
+	const CharacterParam::Animation* m_param = nullptr;	///< 落下・着地の速さの境目と、つなぐ時間（Load で受け取る）
 	ModelRender* m_model = nullptr;					///< 体のモデル（借りているだけ）
 	EnCharacterAnim m_currentAnim = EnCharacterAnim::Num;	///< 今流しているアニメーション（Num はまだ流していない）
 	float m_airFallSpeed = 0.0f;					///< 空中で最後に見た、落ちる速さ（着地すると速さが 0 になるので、着地のアニメーションを流すかの判定用に覚えておく）

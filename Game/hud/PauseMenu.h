@@ -3,6 +3,7 @@
 #include "hud/HudText.h"
 #include "hud/JapaneseText.h"
 #include "scene/MenuSelector.h"
+#include "param/GameParam.h"
 
 class InputManager;
 
@@ -33,15 +34,7 @@ public:
 
 private:
 	static constexpr int ITEM_NUM = 3;					///< 並べるものの数
-	static constexpr float HEADER_HEIGHT = 72.0f;		///< 「PAUSE」の文字の高さ
-	static constexpr float HEADER_Y = 170.0f;			///< 「PAUSE」の位置
-	static constexpr float ITEM_HEIGHT = 36.0f;			///< 並べるものの文字の高さ
-	static constexpr float ITEM_TOP_Y = 40.0f;			///< いちばん上のものの位置
-	static constexpr float ITEM_SPACING = 80.0f;		///< 並べる間隔
-	static constexpr float CURSOR_WIDTH = 460.0f;		///< 選んでいるものの下に敷く帯の幅
-	static constexpr float CURSOR_HEIGHT = 60.0f;		///< 同じく高さ
-	static constexpr float GUIDE_HEIGHT = 22.0f;		///< 操作の案内の文字の高さ
-	static constexpr float GUIDE_Y = -230.0f;			///< 操作の案内の位置
+	const HudParam& m_hudParam = nsGameParam::Get().hud;	///< 調整値（Assets/param/hud.json）
 
 	MenuSelector m_selector;							///< 今どれを選んでいるか
 	HudShape m_dim;										///< ゲームの画面を暗くする板（Assets/shader/hudFill.fx）

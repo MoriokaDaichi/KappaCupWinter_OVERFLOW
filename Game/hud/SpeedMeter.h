@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "hud/HudShape.h"
 #include "hud/HudText.h"
+#include "param/GameParam.h"
 
 class BattleCharacter;
 class SpeedSystem;
@@ -37,30 +38,10 @@ private:
 	void DrawLevel(const int level, const Vector2& levelPos, const float pulse);
 
 private:
-	static constexpr float PULSE_TIME = 0.6f;			///< 光った縁が消えるまでの秒数（縁から根元へ走る光の波もこの時間で走る）
-	static constexpr float PULSE_NEEDLE_KICK = 0.2f;	///< 光った瞬間に針を跳ねさせる量（針の割合に足す）
-	static constexpr float LEVEL_DOWN_DIM = 0.6f;		///< Lv ダウンで光った瞬間に、メーターを暗くする強さ
-	static constexpr float GLITCH_TIME = 0.5f;			///< Lv が変わってから、数字のグリッチが終わるまでの秒数
-	static constexpr float GLITCH_SWAP_TIME = 0.25f;	///< 古い数字と新しい数字を入れ替えて見せる秒数（この後は新しい数字だけ）
-	static constexpr float GLITCH_STEP = 0.04f;			///< 数字を入れ替える・ずらす向きを変える間隔（秒）
-	static constexpr float GLITCH_JITTER = 18.0f;		///< 数字を左右にずらす幅（ピクセル。だんだん小さく）
-	static constexpr float GLITCH_GHOST = 10.0f;		///< 後ろに重ねる色ずれの数字のずれ（ピクセル）
-	static constexpr float LEVEL_UP_POP = 0.45f;		///< Lv アップの瞬間に数字を大きくする量（1 に足す）
-	static constexpr float SHOCK_TIME = 0.6f;			///< Lv アップの衝撃波が広がりきるまでの秒数
+	const HudParam& m_hudParam = nsGameParam::Get().hud;	///< 調整値（Assets/param/hud.json）
 	static constexpr float FLAME_PLATE_RATE = 1.5f;		///< 炎の板の大きさ（メーターの大きさに対する割合。hudMeterFlame.fx の PLATE_RATE と同じ）
-	static constexpr float FLAME_OVERDRIVE_RATE = 6.0f;	///< 炎が OVERDRIVE の色へ近づく速さ（1 秒あたりに差を縮める割合）
-	static constexpr float SHOCK_SIZE = 3200.0f;		///< 衝撃波の板の大きさ（ピクセル。半分が広がりきったときの半径。画面の左上まで届く）
-	static constexpr float METER_SIZE = 420.0f;			///< メーターの大きさ（4 分円の半径。ピクセル）
-	static constexpr float SCREEN_MARGIN = 24.0f;		///< 画面の端からの空き（ピクセル）
-	static constexpr float LEVEL_X_RATE = 0.15f;		///< Lv の数字の位置（右下の角から左へ、メーターの大きさに対する割合）
-	static constexpr float LEVEL_Y_RATE = 0.60f;		///< Lv の数字の位置（右下の角から上へ）
-	static constexpr float LEVEL_HEIGHT = 110.0f;		///< Lv の数字の高さ（ピクセル）
-	static constexpr float LABEL_HEIGHT = 24.0f;		///< 「Lv」「OVERDRIVE」の文字の高さ（ピクセル）
-	static constexpr float LABEL_GAP = 8.0f;			///< 「Lv」の文字の右端と、Lv の数字の左端の空き（ピクセル）
-	static constexpr float LABEL_Y_RATE = 0.50f;		///< 「Lv」の文字の高さの位置（右下の角から上へ。内側の丸い計器の上の端より上にする）
 	static constexpr float SPEED_X_RATE = 0.30f;		///< 速度の数字の位置（hudSpeedMeter.fx の DIAL_CENTER と同じにする）
 	static constexpr float SPEED_Y_RATE = 0.26f;		///< 速度の数字の位置（同上）
-	static constexpr float SPEED_HEIGHT = 38.0f;		///< 速度の数字の高さ（ピクセル。4 桁が丸の帯の内側に収まる大きさ）
 	static constexpr float SPEED_MAX_SHOW = 9999.0f;	///< 出せる速度の上限（SPEED_LENGTH 桁に収める）
 	static constexpr int LEVEL_LENGTH = 1;				///< Lv の数字の文字数
 	static constexpr int LABEL_LENGTH = 9;				///< 「OVERDRIVE」の文字数

@@ -39,7 +39,7 @@ void HudText::Init(const int maxLength, const float height, const Align align, c
 
 	m_textData.maxLength = static_cast<float>(length);
 	m_textData.align = ToAlignRate(align);
-	m_textData.glowStrength = GLOW_STRENGTH;
+	m_textData.glowStrength = m_textParam.glowStrength;
 	SetColor(Vector4::White);
 
 	SpriteInitData initData;
@@ -77,7 +77,7 @@ void HudText::SetCodes(const int* codes, const int count)
 void HudText::SetColor(const Vector4& color)
 {
 	m_textData.color = color;
-	m_textData.glowColor.Set(color.x, color.y, color.z, color.w * GLOW_ALPHA);
+	m_textData.glowColor.Set(color.x, color.y, color.z, color.w * m_textParam.glowAlpha);
 }
 
 void HudText::SetPosition(const Vector2& position, const float scale)

@@ -3,5 +3,15 @@
   "defeatScale": 120.0,
   "bulletScale": 100.0,
   "hitStopTime": 0.06,
-  "hitShake": 8.0
+  "hitShake": 8.0,
+  "speedAura": {
+    "depthOffset": 35.0,
+    "overdriveFollowRate": 6.0,
+    "directionFollowRate": 10.0
+  },
+  "speedFlame": {
+    "startLevel": 2.5,
+    "fullLevel": 6.0,
+    "followRate": 4.0
+  }
 }

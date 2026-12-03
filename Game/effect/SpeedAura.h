@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "param/GameParam.h"
 
 class BattleCharacter;
 
@@ -40,11 +41,9 @@ private:
 	static_assert(sizeof(Constant) % 16 == 0, "cbuffer size must be a multiple of 16 (add padding)");
 
 	static constexpr float HALF_SIZE = 320.0f;			///< 板の大きさの半分（cm。いちばん長くなびいたオーラが入る大きさ。speedAura.fx の形の長さと合わせる）
-	static constexpr float DEPTH_OFFSET = 35.0f;		///< 板を胸からカメラの奥へずらす量（cm。体が手前に重なるように）
+	const EffectParam& m_effectParam = nsGameParam::Get().effect;	///< 調整値（Assets/param/effect.json）
 	static constexpr float MODEL_LENGTH = 100.0f;		///< モデルの元の長さ（Z 方向。原点は片方の端。WarningLine と同じ debug_wire）
 	static constexpr float MIN_MOVE_SPEED = 1.0f;		///< これより遅いときは、止まっているとみなす（なびく向きを出さない）
-	static constexpr float OVERDRIVE_FOLLOW_RATE = 6.0f;	///< OVERDRIVE の色へ近づく速さ（1 秒あたりに差を縮める割合）
-	static constexpr float DIRECTION_FOLLOW_RATE = 10.0f;	///< なびく向きが今の進む向きへ近づく速さ（急に向きを変えても、なびきがパッと変わらないように）
 
 	const BattleCharacter* m_player = nullptr;		///< 見るプレイヤー（借りているだけ）
 	ModelRender m_model;							///< 板（筒のモデルを、頂点シェーダーでカメラを向く板に直して使う）

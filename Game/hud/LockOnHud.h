@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "hud/HudShape.h"
 #include "hud/LockOnRing.h"
+#include "param/GameParam.h"
 
 class BattleCharacter;
 
@@ -24,7 +25,7 @@ private:
 
 private:
 	static constexpr int MAX_RING = 16;					///< 同時に出せる輪の数（ロックの最大 8 体＋ロックしかけ）
-	static constexpr float RING_SIZE = 72.0f;			///< 輪の直径（ピクセル）。色は LockOnHud.cpp の上
+	const HudParam& m_hudParam = nsGameParam::Get().hud;	///< 調整値（Assets/param/hud.json）
 
 	std::array<LockOnRing, MAX_RING> m_rings;			///< 輪（1 つの Sprite は 1 フレームに 1 回しか描けないので、出す数だけ持つ）
 	int m_usedRingNum = 0;								///< このフレームに使った輪の数

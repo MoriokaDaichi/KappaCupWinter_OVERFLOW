@@ -49,11 +49,6 @@ private:
 
 	static constexpr int FIRST_BLOCK = 1;										///< 0 番は背景なので、箱は 1 番から入れる
 	static constexpr int MAX_INSTANCE = StageParam::MAX_BLOCK + StageParam::MAX_TOWER + StageParam::MAX_HAZARD + FIRST_BLOCK;	///< 枠の数
-	static constexpr float EXPOSURE_SCALE = 0.3f;								///< 自動露出の目標の明るさに掛ける値
-	static constexpr float LIGHT_BRIGHTNESS = 5.0f;								///< キャラに当たるライトの明るさ
-	static constexpr float LIGHT_DIRECTION_X = 0.4f;							///< ライトの向き
-	static constexpr float LIGHT_DIRECTION_Y = -1.0f;
-	static constexpr float LIGHT_DIRECTION_Z = 0.7f;
 	static constexpr float BACKGROUND_SIZE = 1000.0f;							///< 背景の箱の大きさの半分（いちばん奥の深度で描くので、カメラを囲めばよい）
 
 	Model m_model;										///< 箱のモデル

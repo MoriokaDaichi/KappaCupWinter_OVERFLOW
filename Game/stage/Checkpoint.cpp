@@ -33,9 +33,9 @@ void Checkpoint::Update()
 		return;
 	}
 
-	if (position.y < FALL_HEIGHT)
+	if (position.y < m_gameParam.fallHeight)
 	{
-		m_signalLostTimer = SIGNAL_LOST_TIME;
+		m_signalLostTimer = m_gameParam.signalLostTime;
 		nsSound::Play(EnSound::SignalLost);
 	}
 }

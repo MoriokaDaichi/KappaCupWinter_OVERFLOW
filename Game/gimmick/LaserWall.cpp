@@ -13,14 +13,14 @@ void LaserWall::Draw(RenderContext& rc)
 		return;
 	}
 
-	m_posts.Draw(POST_OFF_BRIGHTNESS);
+	m_posts.Draw(m_gimmickParam.laserWall.postOffBrightness);
 
 	// つく少し前から、ビームを弱く点滅させて知らせる
-	const bool isWarning = m_timer >= ON_TIME + OFF_TIME - WARNING_TIME;
-	const bool isBlinkOn = std::fmod(m_timer, WARNING_BLINK) < WARNING_BLINK * 0.5f;
+	const bool isWarning = m_timer >= m_gimmickParam.laserWall.onTime + m_gimmickParam.laserWall.offTime - m_gimmickParam.laserWall.warningTime;
+	const bool isBlinkOn = std::fmod(m_timer, m_gimmickParam.laserWall.warningBlink) < m_gimmickParam.laserWall.warningBlink * 0.5f;
 	if (isWarning && isBlinkOn)
 	{
-		m_beams.Draw(WARNING_BRIGHTNESS);
+		m_beams.Draw(m_gimmickParam.laserWall.warningBrightness);
 	}
 }
 
@@ -40,7 +40,7 @@ void LaserWall::InitView()
 void LaserWall::OnEnter(BattleCharacter& player)
 {
 	nsSound::Play(EnSound::LaserHit);
-	HitTrap(player, DAMAGE);
+	HitTrap(player, m_gimmickParam.laserWall.damage);
 }
 
 void LaserWall::UpdateGimmick()
@@ -48,7 +48,7 @@ void LaserWall::UpdateGimmick()
 	m_timer += g_gameTime->GetFrameDeltaTime();
 
 	// 1 回分（つく＋消える）を過ぎたら、はみ出した分を残して最初に戻す
-	const float cycle = ON_TIME + OFF_TIME;
+	const float cycle = m_gimmickParam.laserWall.onTime + m_gimmickParam.laserWall.offTime;
 	if (m_timer >= cycle)
 	{
 		m_timer -= cycle;
@@ -57,7 +57,7 @@ void LaserWall::UpdateGimmick()
 
 bool LaserWall::IsActive() const
 {
-	return m_timer < ON_TIME;
+	return m_timer < m_gimmickParam.laserWall.onTime;
 }
 
 float LaserWall::CalcHumRate(const Vector3& listener) const
@@ -67,10 +67,10 @@ float LaserWall::CalcHumRate(const Vector3& listener) const
 		return 0.0f;
 	}
 	const Vector3 toListener = listener - m_position;
-	if (toListener.LengthSq() >= HUM_RANGE * HUM_RANGE)
+	if (toListener.LengthSq() >= m_gimmickParam.laserWall.humRange * m_gimmickParam.laserWall.humRange)
 	{
 		return 0.0f;
 	}
 	// 割合を出すのに本当の距離がいるので、範囲の中のときだけ Length を使う
-	return 1.0f - toListener.Length() / HUM_RANGE;
+	return 1.0f - toListener.Length() / m_gimmickParam.laserWall.humRange;
 }

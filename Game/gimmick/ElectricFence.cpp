@@ -16,7 +16,7 @@ void ElectricFence::InitView()
 	const float left = m_position.x - m_size.x * 0.5f;
 
 	// 両端と、その間に等間隔で柱を立てる
-	const int spanCount = (std::max)(1, static_cast<int>(std::ceil(m_size.x / POST_INTERVAL)));
+	const int spanCount = (std::max)(1, static_cast<int>(std::ceil(m_size.x / m_gimmickParam.electricFence.postInterval)));
 	m_posts.Init("Assets/modelData/gimmick/gimmick_fence_post.tkm", GimmickView::Kind::Fence, spanCount + 1);
 	for (int i = 0; i <= spanCount; i++)
 	{
@@ -31,5 +31,5 @@ void ElectricFence::InitView()
 void ElectricFence::OnEnter(BattleCharacter& player)
 {
 	nsSound::Play(EnSound::FenceShock);
-	HitTrap(player, DAMAGE);
+	HitTrap(player, m_gimmickParam.electricFence.damage);
 }

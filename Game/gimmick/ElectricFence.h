@@ -13,8 +13,6 @@ private:
 	void OnEnter(BattleCharacter& player) override;
 
 private:
-	static constexpr float DAMAGE = 100.0f;				///< 減らす基礎速度
-	static constexpr float POST_INTERVAL = 600.0f;		///< 柱を立てる間隔（これより広くならないように、等間隔に立てる）
 	static constexpr float WIRE_LENGTH = 100.0f;		///< gimmick_fence_wire.tkm の長さ
 
 	GimmickView m_posts;								///< 見た目（柱）

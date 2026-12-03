@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "hud/HudShape.h"
+#include "param/GameParam.h"
 
 class BattleCharacter;
 
@@ -43,21 +44,10 @@ private:
 	void UpdateSparks(const float dt);
 
 private:
-	static constexpr float SHELL_SIZE = 560.0f;			///< 殻の板の大きさ（ピクセル）
+	const HudParam& m_hudParam = nsGameParam::Get().hud;	///< 調整値（Assets/param/hud.json）
 	static constexpr float SHELL_RING_RATE = 0.62f;		///< 殻の球の半径（板の半分に対する割合。hudShell.fx の SPHERE_RADIUS と同じ）
-	static constexpr float SHELL_ALPHA = 0.85f;			///< 殻の濃さ（倒した直後だけなので、はっきり見せる）
-	static constexpr float APPEAR_TIME = 0.12f;			///< 殻が現れきるまでの秒数（この後すぐ割れる）
-	static constexpr float APPEAR_START_SCALE = 1.25f;	///< 現れ始めの殻の大きさ（ここからプレイヤーへ縮んでまとわりつく）
-	static constexpr float BREAK_TIME = 0.35f;			///< 割れた破片が飛び散って消えるまでの秒数
 	static constexpr int SPARK_PER_BURST = 6;			///< 1 回の撃破で出す光の粒の数
 	static constexpr int SPARK_COUNT = SPARK_PER_BURST * 4;	///< 光の粒の数の上限（続けて 4 体倒しても足りるように）
-	static constexpr float SPARK_SIZE = 40.0f;			///< 光の粒の大きさ（ピクセル）
-	static constexpr float SPARK_FLY_TIME = 0.55f;		///< 光の粒がメーターへ届くまでの秒数
-	static constexpr float SPARK_DELAY_STEP = 0.03f;	///< 粒ごとに動き始めをずらす秒数
-	static constexpr float SPARK_SPREAD = 260.0f;		///< 曲線を外へふくらませる量（ピクセル）
-	static constexpr float SPARK_END_SCALE = 0.5f;		///< 届く直前の粒の大きさ（吸い込まれて小さくなる）
-	static constexpr float BURST_ANGLE_STEP = 1.3f;		///< 撃破ごとに粒の出る角度を回す量（ラジアン。毎回同じ形にならないように）
-	static constexpr float BEHIND_CAMERA_Y = -200.0f;	///< プレイヤーがカメラの後ろにいるとき、光を出す画面の高さ（ピクセル）
 
 	const BattleCharacter* m_player = nullptr;			///< 見るプレイヤー（借りているだけ）
 	HudShape m_shell;									///< 抵抗の殻（Assets/shader/hudShell.fx）

@@ -81,7 +81,8 @@
     "maxSpeed": 2960.0,
     "releaseBoost": 300.0,
     "releaseLift": 0.0,
-    "releaseMinSpeed": 300.0
+    "releaseMinSpeed": 300.0,
+    "hookSoundLead": 0.1
   },
   "animation": {
     "clips": [
@@ -95,11 +96,19 @@
       { "anim": "Stun",     "file": "Assets/animData/player/stun.tka",      "loop": true }
     ],
     "fastFallSpeed": 900.0,
-    "landMinSpeed": 500.0
+    "landMinSpeed": 500.0,
+    "interpolateTime": 0.2
   },
   "hands": {
     "left": "mixamorig:LeftHand",
     "right": "mixamorig:RightHand",
     "rightMiddle": "mixamorig:RightHandMiddle1"
+  },
+  "stun": {
+    "time": 0.8
+  },
+  "dash": {
+    "upAngle": 15.0,
+    "minSpeed": 1500.0
   }
 }

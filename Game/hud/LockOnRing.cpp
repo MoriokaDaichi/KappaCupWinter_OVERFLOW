@@ -3,7 +3,7 @@
 
 void LockOnRing::Init(const float size)
 {
-	m_ringData.thickness = RING_THICKNESS;
+	m_ringData.thickness = m_hudParam.lockOn.ringThickness;
 
 	SpriteInitData initData;
 	// Sprite はテクスチャがないと作れないので、仮の照準の画像を渡しておく（シェーダーでは使わない）

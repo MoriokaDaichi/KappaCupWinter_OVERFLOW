@@ -1,0 +1,42 @@
+{
+  "dashPad": {
+    "boost": 300.0,
+    "pushSpeed": 600.0
+  },
+  "electricFence": {
+    "damage": 100.0,
+    "postInterval": 600.0
+  },
+  "laserWall": {
+    "damage": 100.0,
+    "onTime": 2.0,
+    "offTime": 3.0,
+    "warningTime": 0.5,
+    "warningBlink": 0.1,
+    "warningBrightness": 0.2,
+    "postOffBrightness": 0.2,
+    "humRange": 2500.0
+  },
+  "knockback": {
+    "backSpeed": 900.0,
+    "upSpeed": 450.0
+  },
+  "giantFirewall": {
+    "touchDistance": 100.0,
+    "triggerDistance": 3500.0,
+    "bounceBackSpeed": 1200.0,
+    "bounceUpSpeed": 600.0,
+    "breakEffectScale": 600.0,
+    "flashTime": 0.5,
+    "breakFlashColor": [ 1.0, 1.0, 1.0, 1.0 ],
+    "rejectFlashColor": [ 1.0, 0.17, 0.84, 1.0 ]
+  },
+  "breach": {
+    "goalToResultTime": 3.0,
+    "failToResultTime": 2.5,
+    "textHeight": 110.0,
+    "textY": 100.0,
+    "goalColor": [ 0.0, 0.9, 1.0, 1.0 ],
+    "failColor": [ 1.0, 0.17, 0.84, 1.0 ]
+  }
+}

@@ -24,10 +24,11 @@ void StageRenderer::Init()
 	// エンジンの自動露出は、暗い場面を明るく持ち上げて紺を白っぽくする。露出を下げ、そのぶんキャラに当たる光を強くする
 	// ステージは +Z へ進むので、カメラから見える背中と、こちらを向く敵に当たるように、ライトも +Z へ向ける
 	// 最初の値に掛ける（今の値に掛けると、ゲームを作り直すたびに暗くなる）
-	nsSceneExposure::SetScale(EXPOSURE_SCALE);
-	Vector3 lightDirection(LIGHT_DIRECTION_X, LIGHT_DIRECTION_Y, LIGHT_DIRECTION_Z);
+	const StageLightParam& light = nsGameParam::Get().stageLight;
+	nsSceneExposure::SetScale(light.exposureScale);
+	Vector3 lightDirection = light.lightDirection;
 	lightDirection.Normalize();
-	g_renderingEngine->SetDirectionLight(0, lightDirection, Vector3(LIGHT_BRIGHTNESS, LIGHT_BRIGHTNESS, LIGHT_BRIGHTNESS));
+	g_renderingEngine->SetDirectionLight(0, lightDirection, Vector3(light.lightBrightness, light.lightBrightness, light.lightBrightness));
 }
 
 void StageRenderer::AddBlock(const Vector3& position, const Vector3& size, const Kind kind)

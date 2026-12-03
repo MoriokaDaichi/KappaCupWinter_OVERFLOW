@@ -50,7 +50,6 @@ private:
 	const BattleCharacter* m_player = nullptr;		///< 追いかける相手
 	const InputManager* m_input = nullptr;	///< 右スティックを読むため
 
-	static constexpr float SHOULDER_WALL_MARGIN = 5.0f;		///< 肩の点が壁に当たったとき、体の中心の方へ戻す量
 	static constexpr float CAMERA_MIN_DISTANCE = 1.0f;		///< カメラと注視点がこれより近いときは、この距離だけ離す
 
 	Vector3 m_toCameraPos = Vector3::Zero;	///< 注視点からカメラまでのベクトル。スティックでこれを回す

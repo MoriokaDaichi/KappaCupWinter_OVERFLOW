@@ -3,7 +3,6 @@
 
 namespace
 {
-	const Vector4 AXIS_TEXT_COLOR(0.0f, 0.9f, 1.0f, 0.7f);	///< 目盛りの文字の色（見出しのシアンを少し薄く）
 	constexpr int TEXT_BUFFER_SIZE = 16;					///< 目盛りの文字を作るときの入れ物の大きさ
 }
 
@@ -28,9 +27,9 @@ void ResultSpeedGraph::Init(const float width, const float height)
 	for (int i = 0; i < LEVEL_LABEL_COUNT; i++)
 	{
 		sprintf_s(text, "LV%d", i + 1);
-		m_levelLabels[i].Init(static_cast<int>(strlen(text)), AXIS_TEXT_HEIGHT, HudText::Align::Right);
+		m_levelLabels[i].Init(static_cast<int>(strlen(text)), m_graphParam.axisTextHeight, HudText::Align::Right);
 		m_levelLabels[i].SetText(text);
-		m_levelLabels[i].SetColor(AXIS_TEXT_COLOR);
+		m_levelLabels[i].SetColor(m_graphParam.axisTextColor);
 	}
 	for (int i = 0; i < TIME_LABEL_COUNT; i++)
 	{
@@ -39,9 +38,9 @@ void ResultSpeedGraph::Init(const float width, const float height)
 		const int minutes = static_cast<int>(time / SECONDS_PER_MINUTE);
 		const int seconds = static_cast<int>(time - minutes * SECONDS_PER_MINUTE);
 		sprintf_s(text, "%d:%02d", minutes, seconds);
-		m_timeLabels[i].Init(static_cast<int>(strlen(text)), AXIS_TEXT_HEIGHT, HudText::Align::Center);
+		m_timeLabels[i].Init(static_cast<int>(strlen(text)), m_graphParam.axisTextHeight, HudText::Align::Center);
 		m_timeLabels[i].SetText(text);
-		m_timeLabels[i].SetColor(AXIS_TEXT_COLOR);
+		m_timeLabels[i].SetColor(m_graphParam.axisTextColor);
 	}
 }
 
@@ -87,12 +86,12 @@ void ResultSpeedGraph::Update(const Vector2& screenPos, const float revealRate)
 	{
 		// LV(i+1) は下から (i+1 - MIN_LEVEL) / (MAX_LEVEL - MIN_LEVEL) の高さ（シェーダーの点線と同じ）
 		const float rate = (i + 1 - MIN_LEVEL) / (MAX_LEVEL - MIN_LEVEL);
-		m_levelLabels[i].SetPosition(Vector2(boardLeft - LEVEL_LABEL_GAP, plotBottom + plotHeight * rate));
+		m_levelLabels[i].SetPosition(Vector2(boardLeft - m_graphParam.levelLabelGap, plotBottom + plotHeight * rate));
 	}
 	for (int i = 0; i < TIME_LABEL_COUNT; i++)
 	{
 		const float rate = static_cast<float>(i) / (TIME_LABEL_COUNT - 1);
-		m_timeLabels[i].SetPosition(Vector2(plotLeft + plotWidth * rate, boardBottom - TIME_LABEL_GAP));
+		m_timeLabels[i].SetPosition(Vector2(plotLeft + plotWidth * rate, boardBottom - m_graphParam.timeLabelGap));
 	}
 }
 

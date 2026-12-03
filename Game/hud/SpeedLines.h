@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "param/GameParam.h"
 
 class BattleCharacter;
 
@@ -25,13 +26,7 @@ private:
 	void UpdateLine(SpriteRender& sprite, const float phase, const bool isFlipped, const float alpha);
 
 	static constexpr int FRAME_COUNT = 4;					///< 集中線の画像の枚数（speed_lines_0〜3.DDS）
-	static constexpr float SLOW_FRAME_TIME = 0.08f;			///< 炎の強さが弱いときに、集中線を切り替える間隔（秒）
-	static constexpr float FAST_FRAME_TIME = 0.04f;			///< いちばん強いときの切り替える間隔（秒。速いほど線がせわしなく流れる）
-	static constexpr float START_SCALE = 1.12f;				///< 1 枚が出た瞬間の大きさ（ここから 1 へ縮めて、線が真ん中へ流れて見せる）
-	static constexpr float LINE_ALPHA = 0.9f;				///< いちばん強いときの集中線の濃さ
-	static constexpr float SECOND_LAYER_START = 0.5f;		///< 2 枚目の集中線を重ね始める強さ
-	static constexpr float VIGNETTE_ALPHA = 0.45f;			///< いちばん強いときの端の色の濃さ
-	static constexpr float OVERDRIVE_FOLLOW_RATE = 6.0f;	///< OVERDRIVE の色へ近づく速さ（1 秒あたりに差を縮める割合）
+	const HudParam& m_hudParam = nsGameParam::Get().hud;	///< 調整値（Assets/param/hud.json）
 	static constexpr float FLIP_DEGREE = 180.0f;			///< 裏返すときに回す角度（同じ絵が続いても違って見えるように）
 
 	const BattleCharacter* m_player = nullptr;				///< 見るプレイヤー（借りているだけ）
@@ -40,7 +35,7 @@ private:
 	float m_strength = 0.0f;								///< 強さ（0〜1。速さの目標へゆっくり近づける）
 	float m_overdrive = 0.0f;								///< OVERDRIVE の色にする割合（0〜1）
 	float m_frameTimer = 0.0f;								///< 今の集中線を出してからの秒数
-	float m_frameTime = SLOW_FRAME_TIME;					///< 今の切り替える間隔（秒）
+	float m_frameTime = m_hudParam.speedLines.slowFrameTime;					///< 今の切り替える間隔（秒）
 	int m_frame = 0;										///< 1 枚目の重ねに使う集中線の番号
 	bool m_isFlipped = false;								///< 今の集中線を裏返しているか
 	bool m_isVisible = false;								///< 今のフレームで描くか

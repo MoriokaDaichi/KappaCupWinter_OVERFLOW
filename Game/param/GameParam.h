@@ -74,6 +74,7 @@ struct CharacterParam
 		float releaseBoost = 0.0f;		///< スイングを離したとき、進んでいる向きに足す速さ
 		float releaseLift = 0.0f;		///< スイングを離したとき、上に足す速さ
 		float releaseMinSpeed = 0.0f;	///< スイングを離したとき、これより遅いときはブーストしない
+		float hookSoundLead = 0.0f;		///< 刺さる音を、ワイヤーが届くこの秒数だけ前に鳴らす（音の立ち上がりの遅れを先取りする）
 	};
 	/** 切り替え表の 1 行（JSON の transitions の 1 つ）。名前の一覧は actor/characterState/StateTransition.h */
 	struct Transition
@@ -96,6 +97,7 @@ struct CharacterParam
 		std::vector<Clip> clips;				///< アニメーションの一覧
 		float fastFallSpeed = 0.0f;			///< 落ちる速さがこれを超えたら、手足をばたつかせる落下アニメーションにする（重力の maxFallSpeed より小さくする）
 		float landMinSpeed = 0.0f;			///< 着地したときの落ちる速さがこれを超えたら、着地のアニメーションを流す（小さな段差では流さない）
+		float interpolateTime = 0.0f;		///< アニメーションを切り替えるときに、前のものとなめらかにつなぐ時間（秒）
 	};
 	/** 手の骨の名前（書いたキャラだけ、ワイヤーを両手の間から出し、銃を右手に持たせる） */
 	struct Hands
@@ -139,6 +141,26 @@ struct CharacterParam
 		float accel = 0.0f;				///< その速さに近づく加速（1 秒あたり）
 	};
 
+	/** しびれ（states に "Stun" があるキャラだけ読む） */
+	struct Stun
+	{
+		float time = 0.0f;				///< しびれて動けない秒数
+	};
+
+	/** 巨大ファイアウォールへの突撃（states に "Dash" があるキャラだけ読む） */
+	struct Dash
+	{
+		float upAngle = 0.0f;			///< 水平から上へ向ける角度（度。表紙の軌跡がおよそ 15 度）
+		float minSpeed = 0.0f;			///< いちばん遅いときの速さ（遅いと壁まで間延びするため）
+	};
+
+	/** 敵の動き（書いたキャラだけ持つ。spawn.json に出す敵には必ず書く） */
+	struct Ai
+	{
+		float stopDistance = 0.0f;			///< 相手にこれより近づいたら止まる（ぶつかり続けないように）
+		float patrolArriveDistance = 0.0f;	///< 往復の端にこれより近づいたら着いたとして折り返す（ぴったりには止まれないので）
+	};
+
 	/** 輪郭線（書いたキャラだけ持つ。遠くからでも敵を見つけやすくする） */
 	struct Outline
 	{
@@ -167,8 +189,12 @@ struct CharacterParam
 	Shooter shooter;
 	bool hasShooter = false;		///< JSON に shooter を書いたか
 	Fly fly;
+	Stun stun;
+	Dash dash;
 	Outline outline;
 	bool hasOutline = false;		///< JSON に outline を書いたか
+	Ai ai;
+	bool hasAi = false;				///< JSON に ai を書いたか
 };
 
 /** カメラの値（camera.json） */
@@ -208,6 +234,7 @@ struct CameraParam
 	float breachLookAhead = 0.0f;		///< 突破の構図: 注視点をカメラより前に置く距離（cm。進む先を広く見せる）
 	float breachStopDistance = 0.0f;	///< 突破の構図: 壁の手前の面からこの距離の所で、カメラが止まる（cm）
 	float breachViewAngle = 0.0f;		///< 突破の構図の視野角（度）
+	float shoulderWallMargin = 0.0f;	///< 肩の点が壁に当たったとき、体の中心の方へ戻す量（cm）
 };
 
 /** 重力の値（gravity.json） */
@@ -315,16 +342,46 @@ struct SpeedParam
 /** エフェクトの値（effect.json） */
 struct EffectParam
 {
+	/** プレイヤーがまとう速さのオーラ */
+	struct SpeedAura
+	{
+		float depthOffset = 0.0f;			///< 板を胸からカメラの奥へずらす量（cm。体が手前に重なるように）
+		float overdriveFollowRate = 0.0f;	///< OVERDRIVE の色へ近づく速さ（1 秒あたりに差を縮める割合）
+		float directionFollowRate = 0.0f;	///< なびく向きが今の進む向きへ近づく速さ（急に向きを変えても、なびきがパッと変わらないように）
+	};
+
+	/** 速さの炎（メーターの炎と軌跡の炎で同じ値を使う） */
+	struct SpeedFlame
+	{
+		float startLevel = 0.0f;			///< 炎が出始める「Lv ＋ 針の割合」（2.5 で Lv2 の針が半分のところ）
+		float fullLevel = 0.0f;				///< 炎がいちばん強くなる「Lv ＋ 針の割合」（6 で Lv5 を振り切ったところ）
+		float followRate = 0.0f;			///< 炎の強さが目標へ近づく速さ（1 秒あたりに差を縮める割合。急に出たり消えたりしないように）
+	};
+
 	float hitScale = 0.0f;				///< 着弾のエフェクトの拡大率
 	float defeatScale = 0.0f;			///< 撃破のエフェクトの拡大率
 	float bulletScale = 0.0f;			///< 弾の光の筋の拡大率。gun.json の Lv ごとの bulletScale に掛ける
 	float hitStopTime = 0.0f;			///< 弾が当たった敵を止める秒数（0 で止めない）
 	float hitShake = 0.0f;				///< 止めている間に敵を左右に震わせる幅
+	SpeedAura speedAura;				///< 速さのオーラ
+	SpeedFlame speedFlame;				///< 速さの炎
 };
 
-/** 音量（sound.json）。0 で無音、1 でそのまま */
+/** 音量（sound.json）。0 で無音、1 でそのまま（mix だけは音量以外） */
 struct SoundParam
 {
+	/** 音の混ぜ方（音量以外） */
+	struct Mix
+	{
+		float swingMinVolumeRate = 0.0f;	///< スイングの音の、止まりかけのときの音量の割合（速さが 0 でも少し鳴らす）
+		float swingMinPitch = 0.0f;			///< スイングの音の、止まりかけのときの高さの割合
+		float swingMaxPitch = 0.0f;			///< スイングの音の、いちばん速いときの高さの割合
+		int bgmLv3Level = 0;				///< この速度 Lv から、BGM を Lv3 の層にする
+		int bgmFullLevel = 0;				///< この速度 Lv から、BGM を全部の層にする
+		float bgmLayerFadeTime = 0.0f;		///< BGM の層を入れ替える秒数（急に変わって耳につかないように）
+	};
+
+	Mix mix;							///< 音の混ぜ方
 	float bgm = 0.0f;					///< BGM
 	float run = 0.0f;					///< 走っている間の音
 	float jump = 0.0f;					///< ジャンプ
@@ -481,18 +538,417 @@ struct DebugParam
 	std::vector<WarpPoint> warpPoints;		///< ワープ先の一覧（チェックポイントができたら置き換える）
 };
 
-/** すべての調整値 */
 /** リザルトのランクの値（result.json）。タイムの点と平均速度 Lv の点を混ぜて、境目と比べる */
 struct ResultParam
 {
+	/** リザルトの画面の動きと配置（位置は画面の真ん中から） */
+	struct Screen
+	{
+		float fadeTime = 0.0f;		///< 黒くする・戻す秒数
+		float rowInterval = 0.0f;		///< 行を 1 つずつ出す間隔（秒）
+		float firstRowTime = 0.0f;		///< 最初の行を出す秒数
+		float countTime = 0.0f;		///< 1 行の値を 0 から数え上げる秒数
+		float countTickInterval = 0.0f;		///< 数え上げている間に「カチ」と鳴らす間隔（秒）
+		float graphTime = 0.0f;		///< 速度グラフを描き始める秒数（3 行目を数え終わる頃）
+		float graphDrawTime = 0.0f;		///< 速度グラフを左から右まで描く秒数
+		float rankTime = 0.0f;		///< ランクを押す秒数（グラフを描き終わった少し後）
+		float stampTime = 0.0f;		///< ランクが大きいところから縮んで押されるまでの秒数
+		float stampScale = 0.0f;		///< 押す前の大きさ
+		float flashTime = 0.0f;		///< 押した後に枠が白く光る秒数
+		float inputTime = 0.0f;		///< この秒数からタイトルへ戻るボタンを受け付ける（ランクを見る前に抜けないように）
+		float headerHeight = 0.0f;		///< 「RESULT」の文字の高さ
+		float subHeight = 0.0f;		///< 見出しの下の文字（「FIREWALL BREACHED」か、失敗の文字）の高さ
+		float leftX = 0.0f;		///< 左の列の左端
+		float valueRightX = 0.0f;		///< 値の右端
+		float headerY = 0.0f;		///< 「RESULT」の位置
+		float subY = 0.0f;		///< 見出しの下の文字の位置
+		float labelHeight = 0.0f;		///< 見出しの文字の高さ
+		float valueHeight = 0.0f;		///< 値の文字の高さ
+		float rowTopY = 0.0f;		///< いちばん上の行の位置
+		float rowSpacing = 0.0f;		///< 行の間隔（下に速度グラフを入れるので詰めた）
+		float graphLabelY = 0.0f;		///< 「SPEED LV」の位置
+		float graphLeftX = 0.0f;		///< 速度グラフの板の左端（左に「LV1」〜「LV5」の目盛りを入れる分、左の列より右）
+		float graphY = 0.0f;		///< 速度グラフの板の中心の高さ
+		float graphHeight = 0.0f;		///< 速度グラフの板の高さ（下に時間の目盛りを入れる分、「PRESS [A] TITLE」とあける）。幅は左端から値の右端まで
+		float rankX = 0.0f;		///< ランクの枠の中心
+		float rankY = 0.0f;		///< ランクの枠の中心の高さ
+		float rankBoxWidth = 0.0f;		///< ランクの枠の幅
+		float rankBoxHeight = 0.0f;		///< ランクの枠の高さ
+		float rankLabelHeight = 0.0f;		///< 「RANK」の文字の高さ
+		float rankLabelY = 0.0f;		///< 「RANK」の、枠の中心からの高さ
+		float rankLetterHeight = 0.0f;		///< ランクの文字の高さ
+		float rankLetterY = 0.0f;		///< ランクの文字の、枠の中心からの高さ
+		float pressHeight = 0.0f;		///< 「PRESS [A] TITLE」の文字の高さ
+		float pressY = 0.0f;		///< 「PRESS [A] TITLE」の位置
+		float blinkSpeed = 0.0f;		///< 点滅の速さ（ラジアン / 秒）
+		float gridSpeed = 0.0f;		///< 背景の格子の流れる速さ（タイトルよりゆっくり）
+		Vector4 gridColor;		///< 背景の格子のマゼンタ（タイトルと見分ける）
+		Vector4 headerColor;		///< 「RESULT」のマゼンタ
+		Vector4 subColor;		///< 「FIREWALL BREACHED」のシアン
+		Vector4 failSubColor;		///< 失敗の文字のマゼンタ
+		Vector4 labelColor;		///< 見出しのシアン（HUD と同じ）
+		Vector4 valueColor;		///< 値の白
+		Vector4 goldColor;		///< ランクの枠と「RANK」の金（#ffd400）
+		Vector4 pressColor;		///< 「PRESS [A] TITLE」の白
+		Vector4 rankSColor;		///< ランク S の文字の金
+		Vector4 rankAColor;		///< ランク A の文字のシアン
+		Vector4 rankBColor;		///< ランク B の文字の白
+		Vector4 rankOtherColor;		///< ランク C と F（失敗）の文字の灰色
+	};
+
+	/** リザルトの速度グラフの目盛り */
+	struct Graph
+	{
+		float axisTextHeight = 0.0f;		///< 目盛りの文字の高さ（ピクセル）
+		float levelLabelGap = 0.0f;		///< 板の左端から Lv の目盛りの右端までの空き（ピクセル）
+		float timeLabelGap = 0.0f;		///< 板の下端から時間の目盛りの中心までの空き（ピクセル）
+		Vector4 axisTextColor;		///< 目盛りの文字の色（見出しのシアンを少し薄く）
+	};
+
 	float timeBest = 0.0f;			///< この秒数以下なら、タイムの点は満点（1）
 	float timeWorst = 0.0f;			///< この秒数以上なら、タイムの点は 0
 	float timeWeight = 0.0f;		///< タイムの点の重み（0〜1）。残りが平均速度 Lv の点の重み
 	float rankS = 0.0f;				///< 点がこれ以上なら S
 	float rankA = 0.0f;				///< 点がこれ以上なら A
 	float rankB = 0.0f;				///< 点がこれ以上なら B（足りなければ C）
+	Screen screen;					///< 画面の動きと配置
+	Graph graph;					///< 速度グラフの目盛り
 };
 
+/** ギミックの値（gimmick.json） */
+struct GimmickParam
+{
+	/** ダッシュ板 */
+	struct DashPad
+	{
+		float boost = 0.0f;		///< 入ったときに増やす上乗せ（上限600は SpeedSystem が守る）
+		float pushSpeed = 0.0f;		///< 入ったときに、前（+Z）へ足す速さ
+	};
+
+	/** 電気柵 */
+	struct ElectricFence
+	{
+		float damage = 0.0f;		///< 減らす基礎速度
+		float postInterval = 0.0f;		///< 柱を立てる間隔（これより広くならないように、等間隔に立てる）
+	};
+
+	/** レーザーの壁 */
+	struct LaserWall
+	{
+		float damage = 0.0f;		///< 減らす基礎速度
+		float onTime = 0.0f;		///< ついている秒数
+		float offTime = 0.0f;		///< 消えている秒数
+		float warningTime = 0.0f;		///< つく何秒前から知らせるか
+		float warningBlink = 0.0f;		///< 知らせる点滅の 1 回分の秒数
+		float warningBrightness = 0.0f;		///< 知らせる点滅の明るさ
+		float postOffBrightness = 0.0f;		///< 消えている間の、柱の発光口の明るさ
+		float humRange = 0.0f;		///< うなりが聞こえる距離（壁の中心から。いちばん速いときに 1 秒弱で届く）
+	};
+
+	/** 罠（電気柵・レーザー）がはじく強さ */
+	struct Knockback
+	{
+		float backSpeed = 0.0f;		///< 罠がはじくときの、来た方へ戻す速さ
+		float upSpeed = 0.0f;		///< 罠がはじくときの、上向きの速さ（少し浮かせて、はじかれたのを見せる）
+	};
+
+	/** 巨大ファイアウォール */
+	struct GiantFirewall
+	{
+		float touchDistance = 0.0f;		///< 壁の手前の面からこの距離まで近づいたら、触れたとみなす（当たり判定で手前に止まるため）
+		float triggerDistance = 0.0f;		///< 判定の線の、壁の手前の面からの距離（OVERDRIVE の速さ 2960 で約 1.2 秒、横からの構図で走る姿を見せる）
+		float bounceBackSpeed = 0.0f;		///< 弾き返すときの、後ろ向きの速さ
+		float bounceUpSpeed = 0.0f;		///< 弾き返すときの、上向きの速さ（空中に浮かせて、走る処理に上書きされないようにする）
+		float breakEffectScale = 0.0f;		///< 突破のエフェクトの大きさ（敵の撃破は effect.json の defeatScale = 120。その 5 倍）
+		float flashTime = 0.0f;		///< 突破したとき、画面が白から透明に戻るまでの時間（秒）
+		Vector4 breakFlashColor;		///< 突破したときの光（白）
+		Vector4 rejectFlashColor;		///< 弾き返されたときの光（マゼンタ）
+	};
+
+	/** 巨大ファイアウォールの突破の演出 */
+	struct Breach
+	{
+		float goalToResultTime = 0.0f;		///< 突き破ってから、リザルトへ移り始めるまでの秒数（飛び抜けて画面から消え、GOAL を見せる）
+		float failToResultTime = 0.0f;		///< 弾き返されてから、リザルトへ移り始めるまでの秒数
+		float textHeight = 0.0f;		///< 「GOAL」「ACCESS DENIED」の文字の高さ（ピクセル）
+		float textY = 0.0f;		///< 画面の真ん中からの高さ
+		Vector4 goalColor;		///< 「GOAL」のシアン
+		Vector4 failColor;		///< 「ACCESS DENIED」のマゼンタ
+	};
+
+	DashPad dashPad;			///< ダッシュ板
+	ElectricFence electricFence;			///< 電気柵
+	LaserWall laserWall;			///< レーザーの壁
+	Knockback knockback;			///< 罠（電気柵・レーザー）がはじく強さ
+	GiantFirewall giantFirewall;			///< 巨大ファイアウォール
+	Breach breach;			///< 巨大ファイアウォールの突破の演出
+};
+
+/** ゲームの流れの値（game.json） */
+struct GameFlowParam
+{
+	float fadeTime = 0.0f;		///< ゲームへ入るとき・抜けるときに、黒くする・戻す秒数
+	float fallHeight = 0.0f;		///< これより下に落ちたら戻す高さ
+	float signalLostTime = 0.0f;		///< 落ちてから戻すまでの秒数（SIGNAL LOST を見せる時間）
+};
+
+/** HUD の値（hud.json）。位置と大きさのピクセルは、画面を 1920×1080 としたときの値 */
+struct HudParam
+{
+	/** タイム・チェックポイント・照準・SIGNAL LOST */
+	struct Hud
+	{
+		float screenMargin = 0.0f;		///< 画面の端からの空き（ピクセル）
+		float labelHeight = 0.0f;		///< 「TIME」「CHECKPOINT」の文字の高さ（ピクセル）
+		float valueHeight = 0.0f;		///< タイムとチェックポイントの数字の高さ（ピクセル）
+		float valueOffsetY = 0.0f;		///< 数字の真ん中の、見出しの真ん中からの下がり（ピクセル）
+		float crosshairSize = 0.0f;		///< 照準の大きさ（ピクセル）
+		float bracketSize = 0.0f;		///< アンカーを囲む角カッコの大きさ（ピクセル）
+		float grappleTextOffsetX = 0.0f;		///< 「[RB] GRAPPLE」の、角カッコの中心から右へのずれ（ピクセル）
+		float grappleTabWidth = 0.0f;		///< 「[RB] GRAPPLE」の下に敷く紺の帯の幅（ピクセル。明るい壁の前でも読めるように）
+		float grappleTabHeight = 0.0f;		///< 「[RB] GRAPPLE」の下に敷く帯の高さ（ピクセル）
+		float grappleTabPadding = 0.0f;		///< 帯の左端から文字までの空き（帯の左の印と斜めの切り口の分）
+		float grappleTextHeight = 0.0f;		///< 「[RB] GRAPPLE」の文字の高さ（ピクセル）
+		float signalLostHeight = 0.0f;		///< 「SIGNAL LOST」の文字の高さ（ピクセル）
+		float signalLostJitter = 0.0f;		///< 出た瞬間に「SIGNAL LOST」を左右にずらす幅（ピクセル）
+		float signalLostShakeSteps = 0.0f;		///< 「SIGNAL LOST」を震わせる回数（出ている間の合計）
+		float signalLostGhost = 0.0f;		///< 後ろに重ねる暗い赤の文字のずれ（ピクセル）
+		float historyInterval = 0.0f;		///< 速度 Lv を記録する間隔（秒）。5 分で 1200 個
+		Vector4 labelColor;		///< 見出しのシアン（#00e5ff）
+		Vector4 valueColor;		///< 数字の白
+		Vector4 crosshairColor;		///< 照準の色
+		Vector4 grappleColor;		///< 角カッコと「[RB] GRAPPLE」のシアン
+		Vector4 signalLostColor;		///< 「SIGNAL LOST」の赤
+		Vector4 signalLostGhostColor;		///< 後ろに重ねる暗い赤
+	};
+
+	/** スピードメーター */
+	struct SpeedMeter
+	{
+		float pulseTime = 0.0f;		///< 光った縁が消えるまでの秒数（縁から根元へ走る光の波もこの時間で走る）
+		float pulseNeedleKick = 0.0f;		///< 光った瞬間に針を跳ねさせる量（針の割合に足す）
+		float levelDownDim = 0.0f;		///< Lv ダウンで光った瞬間に、メーターを暗くする強さ
+		float glitchTime = 0.0f;		///< Lv が変わってから、数字のグリッチが終わるまでの秒数
+		float glitchSwapTime = 0.0f;		///< 古い数字と新しい数字を入れ替えて見せる秒数（この後は新しい数字だけ）
+		float glitchStep = 0.0f;		///< 数字を入れ替える・ずらす向きを変える間隔（秒）
+		float glitchJitter = 0.0f;		///< 数字を左右にずらす幅（ピクセル。だんだん小さく）
+		float glitchGhost = 0.0f;		///< 後ろに重ねる色ずれの数字のずれ（ピクセル）
+		float levelUpPop = 0.0f;		///< Lv アップの瞬間に数字を大きくする量（1 に足す）
+		float shockTime = 0.0f;		///< Lv アップの衝撃波が広がりきるまでの秒数
+		float flameOverdriveRate = 0.0f;		///< 炎が OVERDRIVE の色へ近づく速さ（1 秒あたりに差を縮める割合）
+		float shockSize = 0.0f;		///< 衝撃波の板の大きさ（ピクセル。半分が広がりきったときの半径。画面の左上まで届く）
+		float meterSize = 0.0f;		///< メーターの大きさ（4 分円の半径。ピクセル）
+		float screenMargin = 0.0f;		///< 画面の端からの空き（ピクセル）
+		float levelXRate = 0.0f;		///< Lv の数字の位置（右下の角から左へ、メーターの大きさに対する割合）
+		float levelYRate = 0.0f;		///< Lv の数字の位置（右下の角から上へ）
+		float levelHeight = 0.0f;		///< Lv の数字の高さ（ピクセル）
+		float labelHeight = 0.0f;		///< 「Lv」「OVERDRIVE」の文字の高さ（ピクセル）
+		float labelGap = 0.0f;		///< 「Lv」の文字の右端と、Lv の数字の左端の空き（ピクセル）
+		float labelYRate = 0.0f;		///< 「Lv」の文字の高さの位置（右下の角から上へ。内側の丸い計器の上の端より上にする）
+		float speedHeight = 0.0f;		///< 速度の数字の高さ（ピクセル。4 桁が丸の帯の内側に収まる大きさ）
+		Vector4 levelColor;		///< Lv の数字の色
+		Vector4 labelColor;		///< 「Lv」の文字の紫（#b44dff）
+		Vector4 overdriveColor;		///< OVERDRIVE 中の文字のシアン（#00e5ff）
+		Vector4 defeatPulseColor;		///< 撃破の光が届いたときのマゼンタ（#ff2bd6）。a はメーターを暗くする強さ（hudSpeedMeter.fx の shapeColor.a。以下の 2 つも同じ）
+		Vector4 levelUpColor;		///< Lv アップのシアン（#00e5ff）
+		Vector4 levelDownColor;		///< Lv ダウンの赤
+	};
+
+	/** チュートリアルの案内の帯 */
+	struct TutorialHud
+	{
+		float panelWidth = 0.0f;		///< 帯の幅（ピクセル。日本語 16 文字が入る幅）
+		float panelHeight = 0.0f;		///< 帯の高さ（ピクセル）
+		float panelPositionY = 0.0f;		///< 帯の真ん中の高さ（画面の中央から上へ。照準とタイムの間）
+		float textHeight = 0.0f;		///< 案内の文字の高さ（ピクセル。日本語 16 文字が帯に収まる大きさ）
+		float textLeftPadding = 0.0f;		///< 帯の左端から文字までの空き（ピクセル。左の印と斜めの切り口の分）
+		float labelHeight = 0.0f;		///< 「GUIDE 3/8」の文字の高さ（ピクセル）
+		float tabWidth = 0.0f;		///< 「GUIDE 3/8」を載せるタブの幅（ピクセル）
+		float tabHeight = 0.0f;		///< タブの高さ（ピクセル）
+		float tabLeft = 0.0f;		///< タブの左端の、帯の左端からのずれ（ピクセル。斜めの切り口にそろえる）
+		float tabGap = 0.0f;		///< タブと帯の間の空き（ピクセル）
+		float labelLeftPadding = 0.0f;		///< タブの左端から「GUIDE」までの空き（ピクセル）
+		float panelInTime = 0.0f;		///< 帯が左から伸びきるまでの秒数
+		float charInterval = 0.0f;		///< 文字を 1 文字打ち出す間隔（秒）
+		float fadeTime = 0.0f;		///< 消える前に薄くしていく秒数
+		float fadeRise = 0.0f;		///< 消えるときに上へずらす距離（ピクセル）
+		Vector4 textColor;		///< 案内の白
+		Vector4 accentColor;		///< 帯の線と「GUIDE」のシアン（#00e5ff）
+	};
+
+	/** ポーズのメニュー（位置は画面の真ん中から） */
+	struct PauseMenu
+	{
+		float headerHeight = 0.0f;		///< 「PAUSE」の文字の高さ
+		float headerY = 0.0f;		///< 「PAUSE」の位置
+		float itemHeight = 0.0f;		///< 並べるものの文字の高さ
+		float itemTopY = 0.0f;		///< いちばん上のものの位置
+		float itemSpacing = 0.0f;		///< 並べる間隔
+		float cursorWidth = 0.0f;		///< 選んでいるものの下に敷く帯の幅
+		float cursorHeight = 0.0f;		///< 選んでいるものの下に敷く帯の高さ
+		float guideHeight = 0.0f;		///< 操作の案内の文字の高さ
+		float guideY = 0.0f;		///< 操作の案内の位置
+		Vector4 dimColor;		///< ゲームの画面を暗くする色
+		Vector4 headerColor;		///< 「PAUSE」のシアン
+		Vector4 selectedColor;		///< 選んでいるものの白
+		Vector4 unselectedColor;		///< 選んでいないものの灰色
+		Vector4 cursorColor;		///< 帯の上下の線のシアン
+		Vector4 guideColor;		///< 操作の案内の灰色
+	};
+
+	/** 当てた・倒したときの照準のマーク */
+	struct HitMarker
+	{
+		float hitTime = 0.0f;		///< 当たったときのマークが消えるまでの秒数
+		float defeatTime = 0.0f;		///< 倒したときのマークが消えるまでの秒数（長めに残して「倒した」を伝える）
+		float hitSize = 0.0f;		///< 当たったときのマークの大きさ（ピクセル）
+		float defeatSize = 0.0f;		///< 倒したときのマークの大きさ（ピクセル）
+		Vector4 hitColor;		///< 当たったときの白
+		Vector4 defeatColor;		///< 倒したときの赤（敵の輪郭線と同じ系統）
+	};
+
+	/** 撃破の画面の光 */
+	struct DefeatFlash
+	{
+		float flashTime = 0.0f;		///< 光が消えるまでの時間（秒）
+		float flashAlpha = 0.0f;		///< 光り始めの濃さ
+		Vector3 flashColor;		///< 光の色（少しだけ暖かい白）
+	};
+
+	/** 撃破の殻と、メーターへ飛ぶ光の粒 */
+	struct DefeatBurst
+	{
+		float shellSize = 0.0f;		///< 殻の板の大きさ（ピクセル）
+		float shellAlpha = 0.0f;		///< 殻の濃さ（倒した直後だけなので、はっきり見せる）
+		float appearTime = 0.0f;		///< 殻が現れきるまでの秒数（この後すぐ割れる）
+		float appearStartScale = 0.0f;		///< 現れ始めの殻の大きさ（ここからプレイヤーへ縮んでまとわりつく）
+		float breakTime = 0.0f;		///< 割れた破片が飛び散って消えるまでの秒数
+		float sparkSize = 0.0f;		///< 光の粒の大きさ（ピクセル）
+		float sparkFlyTime = 0.0f;		///< 光の粒がメーターへ届くまでの秒数
+		float sparkDelayStep = 0.0f;		///< 粒ごとに動き始めをずらす秒数
+		float sparkSpread = 0.0f;		///< 曲線を外へふくらませる量（ピクセル）
+		float sparkEndScale = 0.0f;		///< 届く直前の粒の大きさ（吸い込まれて小さくなる）
+		float burstAngleStep = 0.0f;		///< 撃破ごとに粒の出る角度を回す量（ラジアン。毎回同じ形にならないように）
+		float behindCameraY = 0.0f;		///< プレイヤーがカメラの後ろにいるとき、光を出す画面の高さ（ピクセル）
+		Vector4 shellColor;		///< 殻の薄いシアン
+		Vector4 sparkColorA;		///< 光の粒のシアン（#00e5ff）
+		Vector4 sparkColorB;		///< 光の粒のマゼンタ（#ff2bd6）。交互に使う
+	};
+
+	/** Lv アップ・ダウンの画面の光 */
+	struct LevelUpFlash
+	{
+		float flashTime = 0.0f;		///< 光が消えるまでの時間（秒）。巨大ファイアウォールの突破より短くする
+		float flashAlpha = 0.0f;		///< 光り始めの濃さ（画面が見えなくならない程度）
+		float downTime = 0.0f;		///< Lv ダウンの赤いにじみが消えるまでの時間（秒）
+		Vector3 flashColor;		///< 光の色（シアン #00e5ff）
+		Vector4 downColor;		///< Lv ダウンのにじみの赤
+	};
+
+	/** ロックオンの輪と四角 */
+	struct LockOn
+	{
+		float ringSize = 0.0f;		///< 輪の直径（ピクセル）
+		Vector4 fillingColor;		///< ロックしかけの色
+		Vector4 lockedColor;		///< ロックした色
+		Vector4 lockBoxColor;		///< ロックする範囲の四角の色（シアン #00e5ff を薄く）
+		float ringThickness = 0.0f;		///< 輪の太さ（半径に対する割合）
+	};
+
+	/** 集中線と画面の端の色 */
+	struct SpeedLines
+	{
+		float slowFrameTime = 0.0f;		///< 炎の強さが弱いときに、集中線を切り替える間隔（秒）
+		float fastFrameTime = 0.0f;		///< いちばん強いときの切り替える間隔（秒。速いほど線がせわしなく流れる）
+		float startScale = 0.0f;		///< 1 枚が出た瞬間の大きさ（ここから 1 へ縮めて、線が真ん中へ流れて見せる）
+		float lineAlpha = 0.0f;		///< いちばん強いときの集中線の濃さ
+		float secondLayerStart = 0.0f;		///< 2 枚目の集中線を重ね始める強さ
+		float vignetteAlpha = 0.0f;		///< いちばん強いときの端の色の濃さ
+		float overdriveFollowRate = 0.0f;		///< OVERDRIVE の色へ近づく速さ（1 秒あたりに差を縮める割合）
+		Vector3 lineColor;		///< ふだんの集中線の色（白っぽいピンク）
+		Vector3 odLineColor;		///< OVERDRIVE 中の集中線の色（白っぽいシアン）
+		Vector3 vignetteColor;		///< ふだんの端の色（マゼンタ。暗い色だと紫のステージに溶けて見えない）
+		Vector3 odVignetteColor;		///< OVERDRIVE 中の端の色（シアン）
+	};
+
+	Hud hud;			///< タイム・チェックポイント・照準・SIGNAL LOST
+	SpeedMeter speedMeter;			///< スピードメーター
+	TutorialHud tutorialHud;			///< チュートリアルの案内の帯
+	PauseMenu pauseMenu;			///< ポーズのメニュー（位置は画面の真ん中から）
+	HitMarker hitMarker;			///< 当てた・倒したときの照準のマーク
+	DefeatFlash defeatFlash;			///< 撃破の画面の光
+	DefeatBurst defeatBurst;			///< 撃破の殻と、メーターへ飛ぶ光の粒
+	LevelUpFlash levelUpFlash;			///< Lv アップ・ダウンの画面の光
+	LockOn lockOn;			///< ロックオンの輪と四角
+	SpeedLines speedLines;			///< 集中線と画面の端の色
+};
+
+/** HudText の文字のにじみの値（text.json）。タイトルでも使うので、sound.json と同じくメインのスレッドで先に読む（LoadTitle） */
+struct TextParam
+{
+	float glowStrength = 0.0f;		///< にじみの強さ
+	float glowAlpha = 0.0f;		///< にじみの色の濃さ（文字の色に掛ける）
+};
+
+/** タイトルの値（title.json）。タイトルは裏で Load が動いている間に出るので、sound.json と同じくメインのスレッドで先に読む（LoadTitle） */
+struct TitleParam
+{
+	float fadeInTime = 0.0f;		///< 出るときに黒から戻す秒数
+	float tapTime = 0.0f;		///< 親指で押す秒数
+	float zoomTime = 0.0f;		///< ズームしていく秒数
+	float flashTime = 0.0f;		///< 画面が白く光る秒数
+	float diveTime = 0.0f;		///< 通路を落ちる秒数
+	float leaveTime = 0.0f;		///< 黒くする秒数
+	float codeHeight = 0.0f;		///< コードの文字の高さ（ピクセル）
+	float codeLeft = 0.0f;		///< コードの左端（端末の画面の中心からのずれ。以下の位置も同じ）
+	float codeTopY = 0.0f;		///< 上のコードのいちばん上の行の高さ
+	float codeBottomY = 0.0f;		///< 下のコードのいちばん上の行の高さ
+	float codeSpacing = 0.0f;		///< コードの行の間隔
+	float codeLineDelay = 0.0f;		///< 行を 1 つずつ打ち始める間隔（秒）
+	float codeTypeSpeed = 0.0f;		///< 1 秒に打つ文字の数
+	float codeRefreshTime = 0.0f;		///< 変わる数字（16 進の行）を作り直す間隔（秒）
+	float logoWidth = 0.0f;		///< ロゴの画像の幅（画像は 2064 x 512）
+	float logoHeight = 0.0f;		///< ロゴの画像の高さ
+	float logoY = 0.0f;		///< ロゴの高さ
+	float logoGlitchScale = 0.0f;		///< グリッチ版の表示の大きさ（グリッチ版は文字が大きく描かれているので、本番の版と文字の大きさをそろえる）
+	int logoShake = 0;		///< 乱れている間に、ロゴを左右に震わせる幅（ピクセル）
+	float glitchInterval = 0.0f;		///< ロゴが乱れる間隔（秒）
+	float glitchTime = 0.0f;		///< ロゴが乱れている秒数
+	float glitchWidth = 0.0f;		///< ロゴに重ねる帯の板の幅
+	float glitchHeight = 0.0f;		///< ロゴに重ねる帯の板の高さ
+	float pressHeight = 0.0f;		///< 「> PRESS START_」の文字の高さ
+	float pressY = 0.0f;		///< 「> PRESS START_」の高さ
+	float cursorBlinkTime = 0.0f;		///< 「_」が点滅する間隔（秒）
+	float keyHeight = 0.0f;		///< キーボードの案内の文字の高さ
+	float keyY = 0.0f;		///< キーボードの案内の位置
+	float floatDigitHeight = 0.0f;		///< 浮かぶ数字の高さ
+	float diveDigitHeight = 0.0f;		///< ダイブ中の数字の高さ
+	float diveHeroSize = 0.0f;		///< ダイブ中に落ちていく主人公の絵の大きさ（ピクセル。画像は 512 x 512 で、体は 9 割くらい）
+	float diveHeroStartScale = 0.0f;		///< 落ち始めの大きさ（だんだん近づいて大きくなる）
+	float diveHeroEndScale = 0.0f;		///< 落ち終わりの大きさ
+	float diveHeroSwaySpeed = 0.0f;		///< ゆらゆら回る速さ（ラジアン / 秒）
+	float diveHeroSwayAngle = 0.0f;		///< ゆらゆら回る角度（ラジアン）
+	float cameraViewAngle = 0.0f;		///< カメラの縦の視野角（度）。端末の画面が、画面の高さの 6 割くらいに映る
+	float cameraNear = 0.0f;		///< カメラの手前の切り口（端末は目の前 40 なので、ゲームより近くまで描く）
+	float cameraFar = 0.0f;		///< カメラの奥の切り口（背景の板は 500 先）
+	float exposureScale = 0.0f;		///< 自動露出の目標の明るさに掛ける値（ステージと同じ。暗い場面を白っぽく持ち上げないように）
+	float lightBrightness = 0.0f;		///< 腕に当てるライトの明るさ
+	float touchSize = 0.0f;		///< 親指のまわりの輪の板の大きさ（ピクセル）
+	Vector4 codeColor;		///< コードの緑
+	Vector4 alertColor;		///< 「BUFFER OVERFLOW DETECTED」のマゼンタ
+	Vector4 pressColor;		///< 「> PRESS START_」のシアン
+	Vector4 keyColor;		///< キーボードの案内の灰色
+};
+
+/** ステージの光の値（stage_light.json） */
+struct StageLightParam
+{
+	float exposureScale = 0.0f;		///< 自動露出の目標の明るさに掛ける値
+	float lightBrightness = 0.0f;		///< キャラに当たるライトの明るさ
+	Vector3 lightDirection;			///< ライトの向き（長さは 1 でなくてよい。読んだ後に正規化する）
+};
+
+/** すべての調整値 */
 struct GameParam
 {
 	CharacterParam player;			///< プレイヤー（chara/player.json）
@@ -514,14 +970,20 @@ struct GameParam
 	SpeedParam speed;
 	DebugParam debug;
 	ResultParam result;
+	GimmickParam gimmick;
+	GameFlowParam game;
+	HudParam hud;
+	StageLightParam stageLight;
+	TextParam text;					///< タイトルでも使う（LoadForTitle で読む）
+	TitleParam title;				///< LoadForTitle で読む
 };
 
 namespace nsGameParam
 {
-	/** sound.json 以外の JSON を読む。ファイルやキーが足りなければ、どこが足りないかを表示してゲームを止める（裏のスレッドから呼ばれる） */
+	/** タイトルで使う JSON（sound・title・text）以外を読む。ファイルやキーが足りなければ、どこが足りないかを表示してゲームを止める（裏のスレッドから呼ばれる） */
 	void Load();
-	/** sound.json だけを読む。タイトルで音を鳴らす前に、メインのスレッドで呼ぶ。足りなければ Load と同じく止める */
-	void LoadSound();
+	/** タイトルで使う JSON（sound・title・text）だけを読む。タイトルを出す前に、メインのスレッドで呼ぶ。足りなければ Load と同じく止める */
+	void LoadForTitle();
 	/** 読み直す（開発中の調整用）。失敗したら表示して、前の値のまま続ける */
 	void Reload();
 	/** 読んだ値を返す。読み直しても同じ場所の中身が書き換わるので、参照を持っておいてよい */

@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "hud/HudShape.h"
+#include "param/GameParam.h"
 
 class BattleCharacter;
 
@@ -20,10 +21,7 @@ public:
 	void Reset();
 
 private:
-	static constexpr float HIT_TIME = 0.15f;			///< 当たったときのマークが消えるまでの秒数
-	static constexpr float DEFEAT_TIME = 0.35f;			///< 倒したときのマークが消えるまでの秒数（長めに残して「倒した」を伝える）
-	static constexpr float HIT_SIZE = 64.0f;			///< 当たったときのマークの大きさ（ピクセル）
-	static constexpr float DEFEAT_SIZE = 110.0f;		///< 倒したときのマークの大きさ（ピクセル）
+	const HudParam& m_hudParam = nsGameParam::Get().hud;	///< 調整値（Assets/param/hud.json）
 
 	const BattleCharacter* m_player = nullptr;			///< 見るプレイヤー（借りているだけ）
 	HudShape m_hitMark;									///< 当たったときのマーク（Assets/shader/hudHitMarker.fx）

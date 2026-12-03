@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "param/GameParam.h"
 
 /** ロックオンのドーナツ 1 つ分。円の輪が、進み具合に合わせて上から時計回りに満ちていく（Assets/shader/lockOnRing.fx） */
 class LockOnRing : public IRenderer
@@ -30,5 +31,5 @@ private:
 	Sprite m_sprite;					///< 輪を描く板
 	RingData m_ringData;				///< m_sprite がここを毎回シェーダーへ送る（Init の後は動かさない）
 
-	static constexpr float RING_THICKNESS = 0.22f;	///< 輪の太さ（半径に対する割合）
+	const HudParam& m_hudParam = nsGameParam::Get().hud;	///< 調整値（Assets/param/hud.json）
 };

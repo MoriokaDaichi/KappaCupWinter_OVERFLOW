@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "controller/BreachController.h"
 #include "hud/HudText.h"
+#include "param/GameParam.h"
 
 class BattleCharacter;
 class IController;
@@ -50,10 +51,7 @@ private:
 	void Begin();
 
 private:
-	static constexpr float GOAL_TO_RESULT_TIME = 3.0f;	///< 突き破ってから、リザルトへ移り始めるまでの秒数（飛び抜けて画面から消え、GOAL を見せる）
-	static constexpr float FAIL_TO_RESULT_TIME = 2.5f;	///< 弾き返されてから、リザルトへ移り始めるまでの秒数
-	static constexpr float TEXT_HEIGHT = 110.0f;		///< 「GOAL」「ACCESS DENIED」の文字の高さ（ピクセル）
-	static constexpr float TEXT_Y = 100.0f;				///< 画面の真ん中からの高さ
+	const GimmickParam& m_gimmickParam = nsGameParam::Get().gimmick;	///< ギミックの調整値（Assets/param/gimmick.json）
 
 	BattleCharacter* m_player = nullptr;			///< プレイヤー（借りているだけ）
 	IController* m_playerController = nullptr;		///< ふだんのプレイヤーの Controller（借りているだけ。やり直すときに戻す）

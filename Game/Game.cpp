@@ -147,8 +147,8 @@ void Game::Update()
 	nsSound::SetLoop(EnSound::Run, playerState == EnCharacterState::Run || playerState == EnCharacterState::WallRun);
 	// スイングの「シュィーン」は、速いほど大きく高くする（スイングの速さの上限で最大）
 	const float swingSpeedRate = min(m_player->GetMoveSpeed().Length() / m_player->GetParam().swing.maxSpeed, 1.0f);
-	const float swingVolumeRate = SWING_MIN_VOLUME_RATE + (1.0f - SWING_MIN_VOLUME_RATE) * swingSpeedRate;
-	const float swingPitch = SWING_MIN_PITCH + (SWING_MAX_PITCH - SWING_MIN_PITCH) * swingSpeedRate;
+	const float swingVolumeRate = m_soundMix.swingMinVolumeRate + (1.0f - m_soundMix.swingMinVolumeRate) * swingSpeedRate;
+	const float swingPitch = m_soundMix.swingMinPitch + (m_soundMix.swingMaxPitch - m_soundMix.swingMinPitch) * swingSpeedRate;
 	nsSound::SetLoop(EnSound::Swing, playerState == EnCharacterState::Swing, swingVolumeRate, swingPitch);
 	// OVERDRIVE: 入った瞬間に 1 回鳴らし、その間ずっとうなりを鳴らす
 	const bool isOverdrive = m_player->GetSpeedSystem().IsOverdrive();
@@ -192,7 +192,7 @@ void Game::Begin()
 	g_gameTime->DisableFixedFrameDeltaTime();
 	if (m_fade != nullptr)
 	{
-		m_fade->StartFadeIn(FADE_TIME);
+		m_fade->StartFadeIn(m_gameParam.fadeTime);
 	}
 }
 
@@ -224,7 +224,7 @@ void Game::StartLeave(const int next)
 	StopLoopSounds();
 	if (m_fade != nullptr)
 	{
-		m_fade->StartFadeOut(FADE_TIME);
+		m_fade->StartFadeOut(m_gameParam.fadeTime);
 	}
 }
 
@@ -265,18 +265,18 @@ void Game::UpdateBgm()
 	// 今の Lv で聞かせる層（0: Lv1、1: Lv3、2: 全部）
 	const int level = m_player->GetSpeedSystem().GetLevel();
 	int target = 0;
-	if (level >= BGM_FULL_LEVEL)
+	if (level >= m_soundMix.bgmFullLevel)
 	{
 		target = 2;
 	}
-	else if (level >= BGM_LV3_LEVEL)
+	else if (level >= m_soundMix.bgmLv3Level)
 	{
 		target = 1;
 	}
 
-	// 聞かせる層を 1 に、ほかを 0 に、BGM_LAYER_FADE_TIME 秒かけて近づける
+	// 聞かせる層を 1 に、ほかを 0 に、sound.json の mix.bgmLayerFadeTime 秒かけて近づける
 	// 聞こえない層も音量 0 で鳴らし続ける（止めると、次に鳴らしたときに曲の頭から始まって、ほかの層とずれるため）
-	const float step = g_gameTime->GetFrameDeltaTime() / BGM_LAYER_FADE_TIME;
+	const float step = g_gameTime->GetFrameDeltaTime() / m_soundMix.bgmLayerFadeTime;
 	for (int i = 0; i < BGM_LAYER_NUM; i++)
 	{
 		float& rate = m_bgmLayerRates[i];

@@ -20,7 +20,6 @@ public:
 	bool IsConditionMet(const EnCondition when) const override;
 
 private:
-	static constexpr float STUN_TIME = 0.8f;	///< しびれて動けない秒数
 
 	float m_timer = 0.0f;						///< しびれてからの秒数
 };

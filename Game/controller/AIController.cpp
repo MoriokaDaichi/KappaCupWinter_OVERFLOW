@@ -13,11 +13,13 @@ void AIController::MakeCommand(CharacterCommand& command)
 		return;
 	}
 
+	const CharacterParam::Ai& ai = m_owner->GetParam().ai;
+
 	if (m_hasPatrol)
 	{
 		// 往復の端への向き。飛ぶ敵なので上下も見る
 		Vector3 toGoal = m_patrolPoints[m_patrolIndex] - m_owner->GetPosition();
-		if (toGoal.LengthSq() < PATROL_ARRIVE_DISTANCE * PATROL_ARRIVE_DISTANCE)
+		if (toGoal.LengthSq() < ai.patrolArriveDistance * ai.patrolArriveDistance)
 		{
 			m_patrolIndex = 1 - m_patrolIndex;
 			toGoal = m_patrolPoints[m_patrolIndex] - m_owner->GetPosition();
@@ -31,7 +33,7 @@ void AIController::MakeCommand(CharacterCommand& command)
 		Vector3 toTarget = m_target->GetPosition() - m_owner->GetPosition();
 		toTarget.y = 0.0f;
 
-		if (toTarget.LengthSq() > STOP_DISTANCE * STOP_DISTANCE)
+		if (toTarget.LengthSq() > ai.stopDistance * ai.stopDistance)
 		{
 			toTarget.Normalize();
 			command.moveDir = toTarget;

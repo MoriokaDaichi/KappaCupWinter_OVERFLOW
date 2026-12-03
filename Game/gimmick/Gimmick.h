@@ -36,8 +36,7 @@ protected:
 	void HitTrap(BattleCharacter& player, const float damage);
 
 protected:
-	static constexpr float KNOCKBACK_BACK_SPEED = 900.0f;	///< 罠がはじくときの、来た方へ戻す速さ
-	static constexpr float KNOCKBACK_UP_SPEED = 450.0f;		///< 罠がはじくときの、上向きの速さ（少し浮かせて、はじかれたのを見せる）
+	const GimmickParam& m_gimmickParam = nsGameParam::Get().gimmick;	///< ギミックの調整値（Assets/param/gimmick.json）
 
 	Vector3 m_position;					///< 箱の中心
 	Vector3 m_size;						///< 箱の大きさ（幅・高さ・奥行き）

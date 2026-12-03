@@ -1,10 +1,11 @@
 ﻿#pragma once
+#include "param/GameParam.h"
 
 class BattleCharacter;
 
 /**
  * ステージの最後の巨大ファイアウォール。Game が持つ
- * 手前の判定の線（壁の手前 TRIGGER_DISTANCE）を越えた瞬間に、OVERDRIVE かどうかを決める（ここで突破の演出が始まる。FirewallBreach が見る）
+ * 手前の判定の線（壁の手前 gimmick.json の giantFirewall.triggerDistance）を越えた瞬間に、OVERDRIVE かどうかを決める（ここで突破の演出が始まる。FirewallBreach が見る）
  * 線で OVERDRIVE だったら、触れたときに壊れる（体当たりで止まらないように、線を越えた時点で当たり判定を外す）。そうでなければ弾き返す
  */
 class GiantFirewall
@@ -53,13 +54,8 @@ private:
 	// cbuffer は 16 バイトずつ読むので、大きさを 16 の倍数にする（足りなければ padding を足す）
 	static_assert(sizeof(Constant) % 16 == 0, "cbuffer size must be a multiple of 16 (add padding)");
 
-	static constexpr float TOUCH_DISTANCE = 100.0f;			///< 壁の手前の面からこの距離まで近づいたら、触れたとみなす（当たり判定で手前に止まるため）
-	static constexpr float TRIGGER_DISTANCE = 3500.0f;		///< 判定の線の、壁の手前の面からの距離（OVERDRIVE の速さ 2960 で約 1.2 秒、横からの構図で走る姿を見せる）
-	static constexpr float BOUNCE_BACK_SPEED = 1200.0f;		///< 弾き返すときの、後ろ向きの速さ
-	static constexpr float BOUNCE_UP_SPEED = 600.0f;		///< 弾き返すときの、上向きの速さ（空中に浮かせて、走る処理に上書きされないようにする）
+	const GimmickParam& m_gimmickParam = nsGameParam::Get().gimmick;	///< ギミックの調整値（Assets/param/gimmick.json）
 	static constexpr float MODEL_SIZE = 100.0f;				///< 見た目に使うモデル（debug_wall.tkm）の 1 辺の長さ。大きさをこれで割って倍率にする
-	static constexpr float BREAK_EFFECT_SCALE = 600.0f;		///< 突破のエフェクトの大きさ（敵の撃破は effect.json の defeatScale = 120。その 5 倍）
-	static constexpr float FLASH_TIME = 0.5f;				///< 突破したとき、画面が白から透明に戻るまでの時間（秒）
 
 	BattleCharacter* m_player = nullptr;					///< 見張るプレイヤー（借りているだけ）
 	BoxCollider m_collider;									///< 当たり判定の形（箱）

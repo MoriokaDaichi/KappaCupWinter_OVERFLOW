@@ -10,10 +10,6 @@
 
 namespace
 {
-	// Vector4 は constexpr にできないので、クラスの定数ではなくここに置く
-	const Vector4 GOAL_COLOR(0.0f, 0.9f, 1.0f, 1.0f);		///< 「GOAL」のシアン
-	const Vector4 FAIL_COLOR(1.0f, 0.17f, 0.84f, 1.0f);		///< 「ACCESS DENIED」のマゼンタ
-
 	/** 真ん中そろえの文字を作る */
 	void InitText(HudText& hudText, const char* text, const float height, const float y, const Vector4& color)
 	{
@@ -33,8 +29,8 @@ void FirewallBreach::Init(BattleCharacter* player, IController* playerController
 	m_firewall = firewall;
 	m_controller.SetOwner(player);
 
-	InitText(m_goalText, "GOAL", TEXT_HEIGHT, TEXT_Y, GOAL_COLOR);
-	InitText(m_failText, "ACCESS DENIED", TEXT_HEIGHT, TEXT_Y, FAIL_COLOR);
+	InitText(m_goalText, "GOAL", m_gimmickParam.breach.textHeight, m_gimmickParam.breach.textY, m_gimmickParam.breach.goalColor);
+	InitText(m_failText, "ACCESS DENIED", m_gimmickParam.breach.textHeight, m_gimmickParam.breach.textY, m_gimmickParam.breach.failColor);
 }
 
 void FirewallBreach::Update()
@@ -94,8 +90,8 @@ bool FirewallBreach::IsFinished() const
 {
 	switch (m_phase)
 	{
-	case Phase::Goal:	return m_timer >= GOAL_TO_RESULT_TIME;
-	case Phase::Fail:	return m_timer >= FAIL_TO_RESULT_TIME;
+	case Phase::Goal:	return m_timer >= m_gimmickParam.breach.goalToResultTime;
+	case Phase::Fail:	return m_timer >= m_gimmickParam.breach.failToResultTime;
 	default:			return false;
 	}
 }

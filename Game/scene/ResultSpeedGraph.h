@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "hud/HudText.h"
+#include "param/GameParam.h"
 
 /**
  * リザルトの速度グラフ（横がタイム、縦が速度 Lv）。線は左から右へ伸びながら描かれる
@@ -32,9 +33,7 @@ private:
 	static constexpr float PAD_RATE = 0.08f;		///< 板の端からグラフまでの空き（板の高さに対する割合。resultGraph.fx の PAD と同じ値にする）
 	static constexpr int LEVEL_LABEL_COUNT = 5;		///< Lv の目盛りの数（LV1〜LV5）
 	static constexpr int TIME_LABEL_COUNT = 5;		///< 時間の目盛りの数（0・1/4・半分・3/4・最後）
-	static constexpr float AXIS_TEXT_HEIGHT = 20.0f;	///< 目盛りの文字の高さ（ピクセル）
-	static constexpr float LEVEL_LABEL_GAP = 10.0f;	///< 板の左端から Lv の目盛りの右端までの空き（ピクセル）
-	static constexpr float TIME_LABEL_GAP = 16.0f;	///< 板の下端から時間の目盛りの中心までの空き（ピクセル）
+	const ResultParam::Graph& m_graphParam = nsGameParam::Get().result.graph;	///< 目盛りの値（Assets/param/result.json の graph）
 	static constexpr float SECONDS_PER_MINUTE = 60.0f;	///< 1 分の秒数
 
 	/** シェーダーに渡す値（resultGraph.fx の GraphCb と同じ並び。16 バイトずつにそろえる） */

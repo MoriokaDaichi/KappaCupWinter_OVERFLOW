@@ -8,17 +8,6 @@
 #include "param/GameParam.h"
 #include "stage/Checkpoint.h"
 
-namespace
-{
-	// Vector4 は constexpr にできないので、クラスの定数ではなくここに置く
-	const Vector4 LABEL_COLOR(0.0f, 0.90f, 1.0f, 1.0f);		///< 見出しのシアン（#00e5ff）
-	const Vector4 VALUE_COLOR(1.0f, 1.0f, 1.0f, 1.0f);		///< 数字の白
-	const Vector4 CROSSHAIR_COLOR(1.0f, 1.0f, 1.0f, 0.9f);	///< 照準の色
-	const Vector4 GRAPPLE_COLOR(0.0f, 0.90f, 1.0f, 1.0f);	///< 角カッコと「[RB] GRAPPLE」のシアン
-	const Vector4 SIGNAL_LOST_COLOR(1.0f, 0.2f, 0.25f, 1.0f);	///< 「SIGNAL LOST」の赤
-	const Vector4 SIGNAL_LOST_GHOST_COLOR(0.5f, 0.0f, 0.1f, 0.8f);	///< 後ろに重ねる暗い赤
-}
-
 void Hud::Init(const BattleCharacter* player, const Checkpoint* checkpoint, const GiantFirewall* giantFirewall)
 {
 	m_player = player;
@@ -42,9 +31,9 @@ bool Hud::InitNextPart()
 
 	case EnInitPart::Aim:
 		m_hitMarker.Init(m_player);
-		m_crosshair.Init("Assets/shader/hudCrosshair.fx", CROSSHAIR_SIZE, CROSSHAIR_SIZE);
-		m_bracket.Init("Assets/shader/hudBracket.fx", BRACKET_SIZE, BRACKET_SIZE);
-		m_grappleTab.Init("Assets/shader/hudTutorial.fx", GRAPPLE_TAB_WIDTH, GRAPPLE_TAB_HEIGHT);
+		m_crosshair.Init("Assets/shader/hudCrosshair.fx", m_hudParam.hud.crosshairSize, m_hudParam.hud.crosshairSize);
+		m_bracket.Init("Assets/shader/hudBracket.fx", m_hudParam.hud.bracketSize, m_hudParam.hud.bracketSize);
+		m_grappleTab.Init("Assets/shader/hudTutorial.fx", m_hudParam.hud.grappleTabWidth, m_hudParam.hud.grappleTabHeight);
 		break;
 
 	case EnInitPart::Text:
@@ -53,21 +42,21 @@ bool Hud::InitNextPart()
 		const char* checkpointLabel = "CHECKPOINT";
 		const char* grappleText = "[RB] GRAPPLE";
 
-		m_timeLabel.Init(static_cast<int>(strlen(timeLabel)), LABEL_HEIGHT, HudText::Align::Left);
+		m_timeLabel.Init(static_cast<int>(strlen(timeLabel)), m_hudParam.hud.labelHeight, HudText::Align::Left);
 		m_timeLabel.SetText(timeLabel);
-		m_timeLabel.SetColor(LABEL_COLOR);
-		m_timeValue.Init(TIME_LENGTH, VALUE_HEIGHT, HudText::Align::Left);
-		m_timeValue.SetColor(VALUE_COLOR);
+		m_timeLabel.SetColor(m_hudParam.hud.labelColor);
+		m_timeValue.Init(TIME_LENGTH, m_hudParam.hud.valueHeight, HudText::Align::Left);
+		m_timeValue.SetColor(m_hudParam.hud.valueColor);
 
-		m_checkpointLabel.Init(static_cast<int>(strlen(checkpointLabel)), LABEL_HEIGHT, HudText::Align::Right);
+		m_checkpointLabel.Init(static_cast<int>(strlen(checkpointLabel)), m_hudParam.hud.labelHeight, HudText::Align::Right);
 		m_checkpointLabel.SetText(checkpointLabel);
-		m_checkpointLabel.SetColor(LABEL_COLOR);
-		m_checkpointValue.Init(CHECKPOINT_LENGTH, VALUE_HEIGHT, HudText::Align::Right);
-		m_checkpointValue.SetColor(VALUE_COLOR);
+		m_checkpointLabel.SetColor(m_hudParam.hud.labelColor);
+		m_checkpointValue.Init(CHECKPOINT_LENGTH, m_hudParam.hud.valueHeight, HudText::Align::Right);
+		m_checkpointValue.SetColor(m_hudParam.hud.valueColor);
 
-		m_grappleText.Init(static_cast<int>(strlen(grappleText)), GRAPPLE_TEXT_HEIGHT, HudText::Align::Left);
+		m_grappleText.Init(static_cast<int>(strlen(grappleText)), m_hudParam.hud.grappleTextHeight, HudText::Align::Left);
 		m_grappleText.SetText(grappleText);
-		m_grappleText.SetColor(GRAPPLE_COLOR);
+		m_grappleText.SetColor(m_hudParam.hud.grappleColor);
 		break;
 	}
 
@@ -75,12 +64,12 @@ bool Hud::InitNextPart()
 	{
 		const char* signalLost = "SIGNAL LOST";
 		m_signalLostScreen.Init("Assets/shader/hudSignalLost.fx", UI_SPACE_WIDTH, UI_SPACE_HEIGHT);
-		m_signalLostText.Init(static_cast<int>(strlen(signalLost)), SIGNAL_LOST_HEIGHT, HudText::Align::Center);
+		m_signalLostText.Init(static_cast<int>(strlen(signalLost)), m_hudParam.hud.signalLostHeight, HudText::Align::Center);
 		m_signalLostText.SetText(signalLost);
-		m_signalLostText.SetColor(SIGNAL_LOST_COLOR);
-		m_signalLostGhost.Init(static_cast<int>(strlen(signalLost)), SIGNAL_LOST_HEIGHT, HudText::Align::Center);
+		m_signalLostText.SetColor(m_hudParam.hud.signalLostColor);
+		m_signalLostGhost.Init(static_cast<int>(strlen(signalLost)), m_hudParam.hud.signalLostHeight, HudText::Align::Center);
 		m_signalLostGhost.SetText(signalLost);
-		m_signalLostGhost.SetColor(SIGNAL_LOST_GHOST_COLOR);
+		m_signalLostGhost.SetColor(m_hudParam.hud.signalLostGhostColor);
 		break;
 	}
 
@@ -112,9 +101,9 @@ void Hud::Update()
 
 	// リザルトの速度グラフ用に、一定の間隔で記録する（Lv の中の針の位置まで入れて、なめらかな線にする）
 	m_historyTimer += dt;
-	if (m_historyTimer >= HISTORY_INTERVAL)
+	if (m_historyTimer >= m_hudParam.hud.historyInterval)
 	{
-		m_historyTimer -= HISTORY_INTERVAL;
+		m_historyTimer -= m_hudParam.hud.historyInterval;
 		m_levelHistory.push_back(static_cast<float>(speedSystem.GetLevel()) + speedSystem.GetLevelRate());
 	}
 }
@@ -126,7 +115,7 @@ void Hud::Draw(RenderContext& rc)
 		return;
 	}
 
-	m_crosshair.Update(Vector2::Zero, CROSSHAIR_COLOR, 0.0f);
+	m_crosshair.Update(Vector2::Zero, m_hudParam.hud.crosshairColor, 0.0f);
 	m_crosshair.Draw();
 	m_hitMarker.Draw();
 
@@ -149,10 +138,10 @@ void Hud::DrawSignalLost()
 	m_signalLostScreen.Update(Vector2::Zero, Vector4::White, rate);
 	m_signalLostScreen.Draw();
 
-	// 出た瞬間ほど大きく左右に震わせる（1 秒に SIGNAL_LOST_SHAKE_STEPS 回、向きを変える）
-	const float side = (static_cast<int>(rate * SIGNAL_LOST_SHAKE_STEPS) % 2 == 0) ? 1.0f : -1.0f;
-	const float jitter = side * SIGNAL_LOST_JITTER * max(0.0f, 1.0f - rate * 3.0f);
-	m_signalLostGhost.SetPosition(Vector2(jitter + SIGNAL_LOST_GHOST, -SIGNAL_LOST_GHOST * 0.5f));
+	// 出た瞬間ほど大きく左右に震わせる（1 秒に hud.json の hud.signalLostShakeSteps 回、向きを変える）
+	const float side = (static_cast<int>(rate * m_hudParam.hud.signalLostShakeSteps) % 2 == 0) ? 1.0f : -1.0f;
+	const float jitter = side * m_hudParam.hud.signalLostJitter * max(0.0f, 1.0f - rate * 3.0f);
+	m_signalLostGhost.SetPosition(Vector2(jitter + m_hudParam.hud.signalLostGhost, -m_hudParam.hud.signalLostGhost * 0.5f));
 	m_signalLostGhost.Draw();
 	m_signalLostText.SetPosition(Vector2(jitter, 0.0f));
 	m_signalLostText.Draw();
@@ -161,9 +150,9 @@ void Hud::DrawSignalLost()
 
 void Hud::DrawInfo()
 {
-	const float left = -(UI_SPACE_WIDTH * 0.5f) + SCREEN_MARGIN;
-	const float right = UI_SPACE_WIDTH * 0.5f - SCREEN_MARGIN;
-	const float top = UI_SPACE_HEIGHT * 0.5f - SCREEN_MARGIN;
+	const float left = -(UI_SPACE_WIDTH * 0.5f) + m_hudParam.hud.screenMargin;
+	const float right = UI_SPACE_WIDTH * 0.5f - m_hudParam.hud.screenMargin;
+	const float top = UI_SPACE_HEIGHT * 0.5f - m_hudParam.hud.screenMargin;
 
 	// タイム（分:秒.百分の一秒）
 	const int minutes = static_cast<int>(m_time / SECONDS_PER_MINUTE);
@@ -173,7 +162,7 @@ void Hud::DrawInfo()
 	m_timeValue.SetText(timeText);
 
 	m_timeLabel.SetPosition(Vector2(left, top));
-	m_timeValue.SetPosition(Vector2(left, top - VALUE_OFFSET_Y));
+	m_timeValue.SetPosition(Vector2(left, top - m_hudParam.hud.valueOffsetY));
 	m_timeLabel.Draw();
 	m_timeValue.Draw();
 
@@ -186,7 +175,7 @@ void Hud::DrawInfo()
 		m_checkpointValue.SetText(checkpointText);
 
 		m_checkpointLabel.SetPosition(Vector2(right, top));
-		m_checkpointValue.SetPosition(Vector2(right, top - VALUE_OFFSET_Y));
+		m_checkpointValue.SetPosition(Vector2(right, top - m_hudParam.hud.valueOffsetY));
 		m_checkpointLabel.Draw();
 		m_checkpointValue.Draw();
 	}
@@ -207,12 +196,12 @@ void Hud::DrawGrappleMarker()
 		return;
 	}
 
-	m_bracket.Update(screenPos, GRAPPLE_COLOR, 0.0f);
+	m_bracket.Update(screenPos, m_hudParam.hud.grappleColor, 0.0f);
 	m_bracket.Draw();
 
 	// 明るい壁の前でも読めるように、文字の下に紺の帯を敷く（帯の左端を文字より少し左にする）
-	const float textLeft = screenPos.x + GRAPPLE_TEXT_OFFSET_X;
-	m_grappleTab.Update(Vector2(textLeft - GRAPPLE_TAB_PADDING + GRAPPLE_TAB_WIDTH * 0.5f, screenPos.y), GRAPPLE_COLOR, 1.0f);
+	const float textLeft = screenPos.x + m_hudParam.hud.grappleTextOffsetX;
+	m_grappleTab.Update(Vector2(textLeft - m_hudParam.hud.grappleTabPadding + m_hudParam.hud.grappleTabWidth * 0.5f, screenPos.y), m_hudParam.hud.grappleColor, 1.0f);
 	m_grappleTab.Draw();
 
 	m_grappleText.SetPosition(Vector2(textLeft, screenPos.y));

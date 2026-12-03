@@ -26,9 +26,6 @@ public:
 	void SetPatrol(const Vector3& start, const Vector3& end);
 
 private:
-	static constexpr float STOP_DISTANCE = 300.0f;		///< 相手にこれより近づいたら止まる（ぶつかり続けないように）
-	static constexpr float PATROL_ARRIVE_DISTANCE = 50.0f;	///< 往復の端にこれより近づいたら着いたとして折り返す（ぴったりには止まれないので）
-
 	const BattleCharacter* m_owner = nullptr;		///< コマンドを作る本人（借りているだけ）
 	const BattleCharacter* m_target = nullptr;		///< 追いかける相手（借りているだけ）
 	ShootDecider m_shootDecider;					///< 敵が撃つかどうかを決める係。InitShooter を呼んだ敵だけ動く

@@ -2,6 +2,7 @@
 #include "hud/HudShape.h"
 #include "hud/HudText.h"
 #include "scene/ResultSpeedGraph.h"
+#include "param/GameParam.h"
 
 class Fade;
 
@@ -38,45 +39,8 @@ private:
 	void DrawRow(HudText& label, HudText& value, const float y, const float appearTime);
 
 private:
-	static constexpr float FADE_TIME = 0.4f;			///< 黒くする・戻す秒数
-	static constexpr float ROW_INTERVAL = 0.35f;		///< 行を 1 つずつ出す間隔（秒）
-	static constexpr float FIRST_ROW_TIME = 0.5f;		///< 最初の行を出す秒数
-	static constexpr float COUNT_TIME = 0.7f;			///< 1 行の値を 0 から数え上げる秒数
+	const ResultParam::Screen& m_screenParam = nsGameParam::Get().result.screen;	///< 画面の動きと配置（Assets/param/result.json の screen）
 	static constexpr int ROW_COUNT = 3;					///< 数え上げる行の数（タイム・平均速度 Lv・倒した数）
-	static constexpr float COUNT_TICK_INTERVAL = 0.06f;	///< 数え上げている間に「カチ」と鳴らす間隔（秒）
-	static constexpr float GRAPH_TIME = 1.9f;			///< 速度グラフを描き始める秒数（3 行目を数え終わる頃）
-	static constexpr float GRAPH_DRAW_TIME = 1.0f;		///< 速度グラフを左から右まで描く秒数
-	static constexpr float RANK_TIME = 3.1f;			///< ランクを押す秒数（グラフを描き終わった少し後）
-	static constexpr float STAMP_TIME = 0.18f;			///< ランクが大きいところから縮んで押されるまでの秒数
-	static constexpr float STAMP_SCALE = 2.2f;			///< 押す前の大きさ
-	static constexpr float FLASH_TIME = 0.4f;			///< 押した後に枠が白く光る秒数
-	static constexpr float INPUT_TIME = 3.7f;			///< この秒数からタイトルへ戻るボタンを受け付ける（ランクを見る前に抜けないように）
-	static constexpr float HEADER_HEIGHT = 96.0f;		///< 「RESULT」の文字の高さ
-	static constexpr float SUB_HEIGHT = 28.0f;			///< 見出しの下の文字（「FIREWALL BREACHED」か、失敗の文字）の高さ
-	static constexpr float LEFT_X = -800.0f;			///< 左の列の左端
-	static constexpr float VALUE_RIGHT_X = 160.0f;		///< 値の右端
-	static constexpr float HEADER_Y = 380.0f;			///< 「RESULT」の位置
-	static constexpr float SUB_Y = 300.0f;				///< 見出しの下の文字の位置
-	static constexpr float LABEL_HEIGHT = 32.0f;		///< 見出しの文字の高さ
-	static constexpr float VALUE_HEIGHT = 72.0f;		///< 値の文字の高さ
-	static constexpr float ROW_TOP_Y = 150.0f;			///< いちばん上の行の位置
-	static constexpr float ROW_SPACING = 110.0f;		///< 行の間隔（下に速度グラフを入れるので詰めた）
-	static constexpr float GRAPH_LABEL_Y = -165.0f;		///< 「SPEED LV」の位置
-	static constexpr float GRAPH_LEFT_X = -740.0f;		///< 速度グラフの板の左端（左に「LV1」〜「LV5」の目盛りを入れる分、左の列より右）
-	static constexpr float GRAPH_Y = -285.0f;			///< 速度グラフの板の中心の高さ
-	static constexpr float GRAPH_HEIGHT = 170.0f;		///< 速度グラフの板の高さ（下に時間の目盛りを入れる分、「PRESS [A] TITLE」とあける）。幅は左端から値の右端まで
-	static constexpr float RANK_X = 560.0f;				///< ランクの枠の中心
-	static constexpr float RANK_Y = 20.0f;
-	static constexpr float RANK_BOX_WIDTH = 440.0f;		///< ランクの枠の大きさ
-	static constexpr float RANK_BOX_HEIGHT = 520.0f;
-	static constexpr float RANK_LABEL_HEIGHT = 40.0f;	///< 「RANK」の文字の高さ
-	static constexpr float RANK_LABEL_Y = 190.0f;		///< 「RANK」の、枠の中心からの高さ
-	static constexpr float RANK_LETTER_HEIGHT = 320.0f;	///< ランクの文字の高さ
-	static constexpr float RANK_LETTER_Y = -30.0f;		///< ランクの文字の、枠の中心からの高さ
-	static constexpr float PRESS_HEIGHT = 34.0f;		///< 「PRESS [A] TITLE」の文字の高さ
-	static constexpr float PRESS_Y = -430.0f;			///< 「PRESS [A] TITLE」の位置
-	static constexpr float BLINK_SPEED = 3.0f;			///< 点滅の速さ（ラジアン / 秒）
-	static constexpr float GRID_SPEED = 0.6f;			///< 背景の格子の流れる速さ（タイトルよりゆっくり）
 	static constexpr float MIN_LEVEL = 1.0f;			///< 速度 Lv のいちばん下
 	static constexpr float MAX_LEVEL = 5.0f;			///< 速度 Lv のいちばん上
 

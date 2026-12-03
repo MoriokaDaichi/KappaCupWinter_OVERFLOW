@@ -14,14 +14,12 @@ class DashState : public BattleCharacterState
 public:
 	explicit DashState(BattleCharacter* owner) : BattleCharacterState(owner) {}
 
-	/** 速さを決める（入った瞬間の目指す速さ。遅すぎるときは MIN_SPEED） */
+	/** 速さを決める（入った瞬間の目指す速さ。遅すぎるときは player.json の dash.minSpeed） */
 	void Enter() override;
 	/** 向きを決めて、一定の速さで飛ばし、体を寝かせる */
 	void Update() override;
 
 private:
-	static constexpr float UP_ANGLE = 15.0f;		///< 水平から上へ向ける角度（度。表紙の軌跡がおよそ 15 度）
-	static constexpr float MIN_SPEED = 1500.0f;		///< いちばん遅いときの速さ（遅いと壁まで間延びするため）
 
 	float m_speed = 0.0f;							///< 飛ぶ速さ（入った瞬間に決めて、変えない）
 	Vector3 m_direction = Vector3::Front;			///< 飛ぶ向き（長さ 1）。命令の向きがないフレームは前の向きのまま

@@ -2,6 +2,7 @@
 #include "hud/HudShape.h"
 #include "hud/HudText.h"
 #include "hud/JapaneseText.h"
+#include "param/GameParam.h"
 
 class BattleCharacter;
 
@@ -23,22 +24,8 @@ public:
 	void Reset();
 
 private:
-	static constexpr float PANEL_WIDTH = 620.0f;		///< 帯の幅（ピクセル。日本語 16 文字が入る幅）
-	static constexpr float PANEL_HEIGHT = 72.0f;		///< 帯の高さ（ピクセル）
-	static constexpr float PANEL_POSITION_Y = 250.0f;	///< 帯の真ん中の高さ（画面の中央から上へ。照準とタイムの間）
-	static constexpr float TEXT_HEIGHT = 34.0f;			///< 案内の文字の高さ（ピクセル。日本語 16 文字が帯に収まる大きさ）
-	static constexpr float TEXT_LEFT_PADDING = 44.0f;	///< 帯の左端から文字までの空き（ピクセル。左の印と斜めの切り口の分）
-	static constexpr float LABEL_HEIGHT = 20.0f;		///< 「GUIDE 3/8」の文字の高さ（ピクセル）
-	static constexpr float TAB_WIDTH = 190.0f;			///< 「GUIDE 3/8」を載せるタブの幅（ピクセル）
-	static constexpr float TAB_HEIGHT = 32.0f;			///< タブの高さ（ピクセル）
-	static constexpr float TAB_LEFT = 14.0f;			///< タブの左端の、帯の左端からのずれ（ピクセル。斜めの切り口にそろえる）
-	static constexpr float TAB_GAP = 4.0f;				///< タブと帯の間の空き（ピクセル）
-	static constexpr float LABEL_LEFT_PADDING = 26.0f;	///< タブの左端から「GUIDE」までの空き（ピクセル）
+	const HudParam& m_hudParam = nsGameParam::Get().hud;	///< 調整値（Assets/param/hud.json）
 	static constexpr int LABEL_LENGTH = 11;				///< 「GUIDE 10/10」までの文字数
-	static constexpr float PANEL_IN_TIME = 0.18f;		///< 帯が左から伸びきるまでの秒数
-	static constexpr float CHAR_INTERVAL = 0.03f;		///< 文字を 1 文字打ち出す間隔（秒）
-	static constexpr float FADE_TIME = 0.4f;			///< 消える前に薄くしていく秒数
-	static constexpr float FADE_RISE = 12.0f;			///< 消えるときに上へずらす距離（ピクセル）
 
 	const BattleCharacter* m_player = nullptr;			///< 見るプレイヤー（借りているだけ）
 	int m_nextIndex = 0;								///< まだ出していない案内のうち、いちばん手前のものの番号

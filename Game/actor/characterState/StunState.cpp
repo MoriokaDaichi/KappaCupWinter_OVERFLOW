@@ -27,7 +27,7 @@ bool StunState::IsConditionMet(const EnCondition when) const
 {
 	if (when == EnCondition::StunOver)
 	{
-		return m_timer >= STUN_TIME;
+		return m_timer >= m_owner->GetParam().stun.time;
 	}
 	return false;
 }

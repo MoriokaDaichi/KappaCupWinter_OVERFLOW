@@ -167,10 +167,10 @@ void GameCamera::UpdatePosition()
 	if (m_collisionSolver.Execute(shoulderResult, shoulder, pivot))
 	{
 		Vector3 toPivot = pivot - shoulderResult;
-		if (toPivot.LengthSq() > SHOULDER_WALL_MARGIN * SHOULDER_WALL_MARGIN)
+		if (toPivot.LengthSq() > m_param.shoulderWallMargin * m_param.shoulderWallMargin)
 		{
 			toPivot.Normalize();
-			shoulderResult += toPivot * SHOULDER_WALL_MARGIN;
+			shoulderResult += toPivot * m_param.shoulderWallMargin;
 		}
 		else
 		{

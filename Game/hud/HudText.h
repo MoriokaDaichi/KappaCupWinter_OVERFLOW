@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "param/GameParam.h"
 
 /**
  * HUD の文字列 1 つ分。自作フォントの画像（Assets/sprite/hud/hud_font.DDS）から、文字を並べて 1 枚の板に描く（Assets/shader/hudText.fx）
@@ -66,8 +67,7 @@ private:
 	static_assert(sizeof(TextData) % 16 == 0, "cbuffer size must be a multiple of 16 (add padding)");
 
 	static constexpr float CELL_ASPECT = 64.0f / 96.0f;	///< デジタルのフォントの画像の 1 マスの、幅÷高さ（日本語は 1）
-	static constexpr float GLOW_STRENGTH = 0.8f;		///< にじみの強さ
-	static constexpr float GLOW_ALPHA = 0.7f;			///< にじみの色の濃さ（文字の色に掛ける）
+	const TextParam& m_textParam = nsGameParam::Get().text;	///< にじみの強さ（Assets/param/text.json）
 
 	Sprite m_sprite;					///< 文字を描く板
 	TextData m_textData;				///< m_sprite がここを毎回シェーダーへ送る（Init の後は動かさない）

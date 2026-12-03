@@ -183,7 +183,7 @@ void SwingState::ShootWire(const Vector3& anchorPosition)
 	m_wireTipLength += m_param.wireShootSpeed * g_gameTime->GetFrameDeltaTime();
 
 	// 刺さる音は、届く少し前に鳴らす（近いアンカーなら撃った直後に鳴る）
-	if (!m_isHookSoundPlayed && distance - m_wireTipLength <= m_param.wireShootSpeed * HOOK_SOUND_LEAD)
+	if (!m_isHookSoundPlayed && distance - m_wireTipLength <= m_param.wireShootSpeed * m_param.hookSoundLead)
 	{
 		nsSound::Play(EnSound::GrappleHook);
 		m_isHookSoundPlayed = true;

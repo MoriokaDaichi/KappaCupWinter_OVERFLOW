@@ -5,7 +5,7 @@
 
 void DashState::Enter()
 {
-	m_speed = max(m_owner->GetSpeedSystem().GetTargetSpeed(), MIN_SPEED);
+	m_speed = max(m_owner->GetSpeedSystem().GetTargetSpeed(), m_owner->GetParam().dash.minSpeed);
 }
 
 void DashState::Update()
@@ -16,7 +16,7 @@ void DashState::Update()
 	if (horizontal.LengthSq() > 0.0f)
 	{
 		horizontal.Normalize();
-		const float angle = Math::DegToRad(UP_ANGLE);
+		const float angle = Math::DegToRad(m_owner->GetParam().dash.upAngle);
 		m_direction = horizontal * cosf(angle) + Vector3::Up * sinf(angle);
 	}
 

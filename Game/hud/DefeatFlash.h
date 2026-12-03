@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "param/GameParam.h"
 
 class BattleCharacter;
 
@@ -19,8 +20,7 @@ public:
 	void Reset();
 
 private:
-	static constexpr float FLASH_TIME = 0.12f;		///< 光が消えるまでの時間（秒）
-	static constexpr float FLASH_ALPHA = 0.18f;		///< 光り始めの濃さ
+	const HudParam& m_hudParam = nsGameParam::Get().hud;	///< 調整値（Assets/param/hud.json）
 
 	const BattleCharacter* m_player = nullptr;		///< 見るプレイヤー（借りているだけ）
 	SpriteRender m_flash;							///< 画面いっぱいの光

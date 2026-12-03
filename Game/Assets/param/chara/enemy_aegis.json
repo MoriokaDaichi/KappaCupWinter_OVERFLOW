@@ -46,5 +46,9 @@
   "outline": {
     "color": [ 4.0, 1.2, 0.1 ],
     "width": 0.004
+  },
+  "ai": {
+    "stopDistance": 300.0,
+    "patrolArriveDistance": 50.0
   }
 }

@@ -16,6 +16,7 @@
 #include "stage/Checkpoint.h"
 #include "gimmick/GiantFirewall.h"
 #include "gimmick/FirewallBreach.h"
+#include "param/GameParam.h"
 #include <array>
 #include <chrono>
 #include <functional>
@@ -73,14 +74,9 @@ private:
 	BulletSystem* m_bulletSystem = nullptr;
 	BulletSystem* m_enemyBulletSystem = nullptr;
 
-	static constexpr float SWING_MIN_VOLUME_RATE = 0.3f;	///< スイングの音の、止まりかけのときの音量の割合（速さが 0 でも少し鳴らす）
-	static constexpr float SWING_MIN_PITCH = 0.85f;			///< スイングの音の、止まりかけのときの高さの割合
-	static constexpr float SWING_MAX_PITCH = 1.3f;			///< スイングの音の、いちばん速いときの高さの割合
+	const SoundParam::Mix& m_soundMix = nsGameParam::Get().sound.mix;	///< スイングの音と BGM の層の値（Assets/param/sound.json の mix）
 	static constexpr int BGM_LAYER_NUM = 3;					///< BGM の層の数（Lv1・Lv3・全部）
-	static constexpr int BGM_LV3_LEVEL = 3;					///< この速度 Lv から、BGM を Lv3 の層にする
-	static constexpr int BGM_FULL_LEVEL = 5;				///< この速度 Lv から、BGM を全部の層にする
-	static constexpr float BGM_LAYER_FADE_TIME = 1.0f;		///< BGM の層を入れ替える秒数（急に変わって耳につかないように）
-	static constexpr float FADE_TIME = 0.5f;			///< 黒くする・戻す秒数
+	const GameFlowParam& m_gameParam = nsGameParam::Get().game;	///< フェードの秒数（Assets/param/game.json）
 	static constexpr int LEAVE_NONE = 0;				///< 抜けない（遊んでいる）
 	static constexpr int LEAVE_TO_RESULT = 1;			///< リザルトへ移る
 	static constexpr int LEAVE_TO_TITLE = 2;			///< タイトルへ戻る
