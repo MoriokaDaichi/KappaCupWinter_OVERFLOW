@@ -31,7 +31,13 @@ Game::~Game()
 	DeleteGO(m_bulletSystem);
 	DeleteGO(m_enemyBulletSystem);
 	m_stage.DeleteAll();
-	nsSound::StopAllLoops();
+	// アプリを閉じるときは、エンジンが GameObject を全部順に delete するので、ループの音が先に消えていることがある
+	// （消えた音に Stop を呼ぶと落ちる）。エンジンはその前に g_gameTime を nullptr にするので、それで見分けて音に触らない
+	// （音のエンジンもすぐ後に丸ごと消えるので、止めなくてよい）
+	if (g_gameTime != nullptr)
+	{
+		nsSound::StopAllLoops();
+	}
 }
 
 bool Game::Start()
