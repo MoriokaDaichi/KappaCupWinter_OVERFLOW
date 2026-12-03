@@ -2,6 +2,9 @@
   "fadeInTime": 0.4,
   "tapTime": 0.25,
   "zoomTime": 0.6,
+  "zoomEndDistance": 10.0,
+  "zoomEndViewAngle": 45.0,
+  "zoomWidenStartRate": 0.7,
   "flashTime": 0.35,
   "diveTime": 1.8,
   "leaveTime": 0.35,
@@ -25,8 +28,6 @@
   "pressHeight": 44.0,
   "pressY": -65.0,
   "cursorBlinkTime": 0.5,
-  "keyHeight": 22.0,
-  "keyY": -500.0,
   "floatDigitHeight": 30.0,
   "diveDigitHeight": 40.0,
   "diveHeroSize": 360.0,
@@ -42,6 +43,5 @@
   "touchSize": 220.0,
   "codeColor": [ 0.25, 1.0, 0.6, 0.75 ],
   "alertColor": [ 1.0, 0.17, 0.84, 1.0 ],
-  "pressColor": [ 0.0, 0.9, 1.0, 1.0 ],
-  "keyColor": [ 0.5, 0.55, 0.7, 1.0 ]
+  "pressColor": [ 0.0, 0.9, 1.0, 1.0 ]
 }

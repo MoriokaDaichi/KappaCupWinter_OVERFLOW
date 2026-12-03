@@ -111,7 +111,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::SpeedLines, slowFrameTime, fastFram
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TextParam, glowStrength, glowAlpha)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ResultParam::Screen, fadeTime, rowInterval, firstRowTime, countTime, countTickInterval, graphTime, graphDrawTime, rankTime, stampTime, stampScale, flashTime, inputTime, headerHeight, subHeight, leftX, valueRightX, headerY, subY, labelHeight, valueHeight, rowTopY, rowSpacing, graphLabelY, graphLeftX, graphY, graphHeight, rankX, rankY, rankBoxWidth, rankBoxHeight, rankLabelHeight, rankLabelY, rankLetterHeight, rankLetterY, pressHeight, pressY, blinkSpeed, gridSpeed, gridColor, headerColor, subColor, failSubColor, labelColor, valueColor, goldColor, pressColor, rankSColor, rankAColor, rankBColor, rankOtherColor)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ResultParam::Graph, axisTextHeight, levelLabelGap, timeLabelGap, axisTextColor)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TitleParam, fadeInTime, tapTime, zoomTime, flashTime, diveTime, leaveTime, codeHeight, codeLeft, codeTopY, codeBottomY, codeSpacing, codeLineDelay, codeTypeSpeed, codeRefreshTime, logoWidth, logoHeight, logoY, logoGlitchScale, logoShake, glitchInterval, glitchTime, glitchWidth, glitchHeight, pressHeight, pressY, cursorBlinkTime, keyHeight, keyY, floatDigitHeight, diveDigitHeight, diveHeroSize, diveHeroStartScale, diveHeroEndScale, diveHeroSwaySpeed, diveHeroSwayAngle, cameraViewAngle, cameraNear, cameraFar, exposureScale, lightBrightness, touchSize, codeColor, alertColor, pressColor, keyColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TitleParam, fadeInTime, tapTime, zoomTime, zoomEndDistance, zoomEndViewAngle, zoomWidenStartRate, flashTime, diveTime, leaveTime, codeHeight, codeLeft, codeTopY, codeBottomY, codeSpacing, codeLineDelay, codeTypeSpeed, codeRefreshTime, logoWidth, logoHeight, logoY, logoGlitchScale, logoShake, glitchInterval, glitchTime, glitchWidth, glitchHeight, pressHeight, pressY, cursorBlinkTime, floatDigitHeight, diveDigitHeight, diveHeroSize, diveHeroStartScale, diveHeroEndScale, diveHeroSwaySpeed, diveHeroSwayAngle, cameraViewAngle, cameraNear, cameraFar, exposureScale, lightBrightness, touchSize, codeColor, alertColor, pressColor)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GimmickParam, dashPad, electricFence, laserWall, knockback, giantFirewall, breach)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam, hud, speedMeter, tutorialHud, pauseMenu, hitMarker, defeatFlash, defeatBurst, levelUpFlash, lockOn, speedLines)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(EffectParam::SpeedFlame, startLevel, fullLevel, followRate)
@@ -642,6 +642,13 @@ namespace
 		ReadFile("Assets/param/sound.json", out.sound);
 		ReadFile("Assets/param/title.json", out.title);
 		ReadFile("Assets/param/text.json", out.text);
+
+		// 視野角を広げる進みは (rate - start) / (1 - start) で出すので、1 以上だと 0 やマイナスで割る
+		const float widenStart = out.title.zoomWidenStartRate;
+		if (widenStart < 0.0f || widenStart >= 1.0f)
+		{
+			throw std::runtime_error("Assets/param/title.json\nzoomWidenStartRate must be 0 <= x < 1");
+		}
 	}
 }
 

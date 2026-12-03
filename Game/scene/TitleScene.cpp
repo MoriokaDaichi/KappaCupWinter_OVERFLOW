@@ -29,6 +29,10 @@ namespace
 	constexpr int ALERT_LINE = 6;			///< マゼンタにする行
 	constexpr int HEX_BOTTOM_LINE = 7;		///< 数字が変わり続ける行（下）
 
+	/** 押すのを待つ文字。カーソル（_）付きと、点滅で消えている間の 2 つ（文字を変えるときは両方そろえる） */
+	const char* PRESS_TEXT_CURSOR = "> PRESS ANY BUTTON_";
+	const char* PRESS_TEXT = "> PRESS ANY BUTTON";
+
 	/** 端末のまわりに浮かぶ数字（企画書の絵の 0・1・F・7）と、その位置 */
 	const char* FLOAT_DIGITS[] = { "0", "F", "7", "0", "1", "1" };
 	const Vector2 FLOAT_DIGIT_POSITIONS[] = {
@@ -162,6 +166,30 @@ void TitleScene::CalcPanelRect()
 	}
 }
 
+void TitleScene::UpdateZoomCamera()
+{
+	const float rate = min(m_phaseTime / m_param.zoomTime, 1.0f);
+	const float easedRate = rate * rate * rate;
+
+	// Normalize で書き換えるので const にしない
+	Vector3 toScreen = ToEngine(TABLET_CENTER);
+	// 目から画面の表までの距離（端末の中心までの長さから、画面の出っぱりを引く）
+	const float screenDistance = toScreen.Length() - SCREEN_FRONT;
+	toScreen.Normalize();
+
+	const float moveDistance = (screenDistance - m_param.zoomEndDistance) * easedRate;
+
+	// Zoom の終わりのほう（zoomWidenStartRate から）だけ視野角を広げる。その間の進み（0〜1）
+	const float widenRate = max(0.0f,(rate - m_param.zoomWidenStartRate) / (1.0f - m_param.zoomWidenStartRate));
+	const float viewAngle = Math::Lerp(widenRate, m_param.cameraViewAngle, m_param.zoomEndViewAngle);
+
+	g_camera3D->SetPosition(toScreen * moveDistance);
+	g_camera3D->SetViewAngle(Math::DegToRad(viewAngle));
+	g_camera3D->Update();
+	// カメラが動いたので、画面が映る位置と大きさを出し直す（2D の中身をここに重ねるため）
+	CalcPanelRect();
+}
+
 bool TitleScene::Start()
 {
 	static_assert(ARRAYSIZE(CODE_LINES) == CODE_LINE_NUM, "CODE_LINES の数を CODE_LINE_NUM と合わせてください");
@@ -180,6 +208,8 @@ bool TitleScene::Start()
 
 	InitModels();
 	CalcPanelRect();
+	// 寄る前の高さを覚えておく（m_panel もこの大きさで作るので、これが倍率 1）
+	m_panelBaseHeight = m_panelSize.y;
 	m_panel.Init("Assets/shader/titlePanel.fx", m_panelSize.x, m_panelSize.y);
 	m_touch.Init("Assets/shader/titleTouch.fx", m_param.touchSize, m_param.touchSize);
 	m_glitch.Init("Assets/shader/titleGlitch.fx", m_param.glitchWidth, m_param.glitchHeight);
@@ -197,14 +227,9 @@ bool TitleScene::Start()
 	m_logoGlitch.Init("Assets/sprite/title/logo_glitch.DDS", m_param.logoWidth, m_param.logoHeight);
 	m_diveHero.Init("Assets/sprite/title/dive_hero.DDS", m_param.diveHeroSize, m_param.diveHeroSize);
 
-	const char* press = "> PRESS START_";
-	m_press.Init(static_cast<int>(strlen(press)), m_param.pressHeight, HudText::Align::Center);
+	// 長いほう（カーソル付き）の文字の数だけ枠を用意する
+	m_press.Init(static_cast<int>(strlen(PRESS_TEXT_CURSOR)), m_param.pressHeight, HudText::Align::Center);
 	m_press.SetColor(m_param.pressColor);
-
-	const char* key = "KEY: ENTER / J";
-	m_key.Init(static_cast<int>(strlen(key)), m_param.keyHeight, HudText::Align::Center);
-	m_key.SetText(key);
-	m_key.SetColor(m_param.keyColor);
 
 	for (int i = 0; i < FLOAT_DIGIT_NUM; i++)
 	{
@@ -244,7 +269,8 @@ void TitleScene::Update()
 	switch (m_phase)
 	{
 	case Phase::Idle:
-		if (input.IsTrigger(EnInputAction::Jump) || input.IsTrigger(EnInputAction::Pause))
+		// どのボタンでも始める（押した瞬間だけ。リザルトから押したまま戻ってきても、すぐには始まらない）
+		if (input.IsTriggerAny())
 		{
 			nsSound::Play(EnSound::UiDecide);
 			ChangePhase(Phase::Tap);
@@ -253,10 +279,12 @@ void TitleScene::Update()
 	case Phase::Tap:
 		if (m_phaseTime >= m_param.tapTime)
 		{
+			nsSound::Play(EnSound::TitleDive);
 			ChangePhase(Phase::Zoom);
 		}
 		break;
 	case Phase::Zoom:
+		UpdateZoomCamera();
 		if (m_phaseTime >= m_param.zoomTime)
 		{
 			ChangePhase(Phase::Flash);
@@ -265,7 +293,6 @@ void TitleScene::Update()
 	case Phase::Flash:
 		if (m_phaseTime >= m_param.flashTime)
 		{
-			nsSound::Play(EnSound::TitleDive);
 			ChangePhase(Phase::Dive);
 		}
 		break;
@@ -344,7 +371,7 @@ void TitleScene::UpdateCode()
 	}
 }
 
-void TitleScene::DrawPanel(RenderContext& rc, const float alpha)
+void TitleScene::DrawPanel(RenderContext& rc, const float alpha, const float panelScale)
 {
 	if (alpha <= 0.0f)
 	{
@@ -357,7 +384,7 @@ void TitleScene::DrawPanel(RenderContext& rc, const float alpha)
 		const float y = (isTop ? m_param.codeTopY : m_param.codeBottomY) - m_param.codeSpacing * (i % (CODE_LINE_NUM / 2));
 		const Vector4& color = (i == ALERT_LINE) ? m_param.alertColor : m_param.codeColor;
 		m_code[i].SetColor(Vector4(color.x, color.y, color.z, color.w * alpha));
-		m_code[i].SetPosition(Vector2(m_panelCenter.x + m_param.codeLeft, m_panelCenter.y + y));
+		m_code[i].SetPosition(Vector2(m_panelCenter.x + m_param.codeLeft * panelScale, m_panelCenter.y + y * panelScale), panelScale);
 		m_code[i].Draw();
 	}
 
@@ -365,38 +392,38 @@ void TitleScene::DrawPanel(RenderContext& rc, const float alpha)
 	const bool isGlitch = fmodf(m_time, m_param.glitchInterval) < m_param.glitchTime || m_phase == Phase::Tap;
 	SpriteRender& logo = isGlitch ? m_logoGlitch : m_logo;
 	const float shake = isGlitch ? static_cast<float>(std::rand() % (m_param.logoShake * 2 + 1) - m_param.logoShake) : 0.0f;
-	const float scale = isGlitch ? m_param.logoGlitchScale : 1.0f;
+	const float logoScale = isGlitch ? m_param.logoGlitchScale : 1.0f;
 	logo.SetMulColor(Vector4(1.0f, 1.0f, 1.0f, alpha));
-	logo.SetPosition(Vector3(m_panelCenter.x + shake, m_panelCenter.y + m_param.logoY, 0.0f));
-	logo.SetScale(Vector3(scale, scale, 1.0f));
+	logo.SetPosition(Vector3(m_panelCenter.x + shake * panelScale, m_panelCenter.y + m_param.logoY * panelScale, 0.0f));
+	logo.SetScale(Vector3(logoScale * panelScale, logoScale * panelScale, 1.0f));
 	logo.Update();
 	logo.Draw(rc);
 
 	if (isGlitch)
 	{
-		m_glitch.Update(Vector2(m_panelCenter.x, m_panelCenter.y + m_param.logoY), Vector4(1.0f, 1.0f, 1.0f, alpha), 1.0f);
+		m_glitch.Update(Vector2(m_panelCenter.x, m_panelCenter.y + m_param.logoY * panelScale), Vector4(1.0f, 1.0f, 1.0f, alpha), 1.0f, 0.0f, 0.0f, panelScale);
 		m_glitch.Draw();
 	}
 
-	// 「> PRESS START_」の「_」はカーソルのように点滅する。押したら付けたままにする
+	// 「> PRESS ANY BUTTON_」の「_」はカーソルのように点滅する。押したら付けたままにする
 	const bool isCursorOn = m_phase != Phase::Idle || fmodf(m_time, m_param.cursorBlinkTime * 2.0f) < m_param.cursorBlinkTime;
-	m_press.SetText(isCursorOn ? "> PRESS START_" : "> PRESS START");
+	m_press.SetText(isCursorOn ? PRESS_TEXT_CURSOR : PRESS_TEXT);
 	m_press.SetColor(Vector4(m_param.pressColor.x, m_param.pressColor.y, m_param.pressColor.z, alpha));
-	m_press.SetPosition(Vector2(m_panelCenter.x, m_panelCenter.y + m_param.pressY));
+	m_press.SetPosition(Vector2(m_panelCenter.x, m_panelCenter.y  + m_param.pressY * panelScale), panelScale);
 	m_press.Draw();
 }
 
-void TitleScene::DrawFloatingDigits()
+void TitleScene::DrawFloatingDigits(const float panelScale)
 {
 	for (int i = 0; i < FLOAT_DIGIT_NUM; i++)
 	{
 		// ゆっくり上下にただよい、ちらつく。色は緑とマゼンタを混ぜる（企画書の絵）
 		const float phase = m_time * 1.3f + i * 1.7f;
-		const Vector2 position(FLOAT_DIGIT_POSITIONS[i].x, FLOAT_DIGIT_POSITIONS[i].y + sinf(phase) * 10.0f);
+		const Vector2 position(FLOAT_DIGIT_POSITIONS[i].x * panelScale, (FLOAT_DIGIT_POSITIONS[i].y + sinf(phase) * 10.0f) * panelScale);
 		const float flicker = 0.5f + 0.5f * sinf(phase * 2.3f);
 		const Vector4 color = (i == 2) ? m_param.alertColor : m_param.codeColor;
 		m_floatDigits[i].SetColor(Vector4(color.x, color.y, color.z, 0.4f + 0.5f * flicker));
-		m_floatDigits[i].SetPosition(position);
+		m_floatDigits[i].SetPosition(position, panelScale);
 		m_floatDigits[i].Draw();
 	}
 }
@@ -453,17 +480,12 @@ void TitleScene::Render(RenderContext& rc)
 	// 2D: 端末の画面（押した後は白く光る）と、親指のまわりの輪
 	const float press = (m_phase == Phase::Tap) ? min(m_phaseTime / m_param.tapTime, 1.0f) : ((m_phase == Phase::Flash || m_phase == Phase::Zoom) ? 1.0f : 0.0f);
 	const float flash = (m_phase == Phase::Flash) ? min(m_phaseTime / m_param.flashTime, 1.0f) : 0.0f;
-	m_panel.Update(m_panelCenter, Vector4::White, 0.0f, flash, m_panelSize.y / max(m_panelSize.x, 1.0f));
+	const float panelScale = m_panelSize.y / m_panelBaseHeight;
+	m_panel.Update(m_panelCenter, Vector4::White, 0.0f, flash, m_panelSize.y / max(m_panelSize.x, 1.0f), panelScale);
 	m_panel.Draw();
 
-	DrawPanel(rc, 1.0f - flash);
+	DrawPanel(rc, 1.0f - flash, panelScale);
 	m_touch.Update(m_touchPosition, Vector4::White, press);
 	m_touch.Draw();
-	DrawFloatingDigits();
-
-	if (m_phase == Phase::Idle)
-	{
-		m_key.SetPosition(Vector2(0.0f, m_param.keyY));
-		m_key.Draw();
-	}
+	DrawFloatingDigits(panelScale);
 }

@@ -10,9 +10,9 @@ class Game;
 
 /**
  * タイトル画面（企画書の「スタート」の絵）
- * 主人公の手（3D。title_arms.tkm）が持った携帯端末（3D。title_tablet.tkm）の画面にコードが流れ、グリッチしたロゴと「> PRESS START_」が出る
+ * 主人公の手（3D。title_arms.tkm）が持った携帯端末（3D。title_tablet.tkm）の画面にコードが流れ、グリッチしたロゴと「> PRESS ANY BUTTON_」が出る
  * カメラは主人公の目の位置（原点）。画面の中身は 2D なので、3D の端末の画面の四隅を画面の上の位置に直して、そこへ重ねる
- * A（Start）を押すと親指で画面を押し、画面へ寄っていき、画面が光って吸い込まれ、マゼンタの通路を落ちて（ダイブ）、ゲームが始まる
+ * どれかのボタンを押すと親指で画面を押し、画面へ寄っていき、画面が光って吸い込まれ、マゼンタの通路を落ちて（ダイブ）、ゲームが始まる
  * main が最初に作り、リザルトとポーズからも戻ってくる
  */
 class TitleScene : public IGameObject
@@ -38,14 +38,16 @@ private:
 	void InitModels();
 	/** 3D の端末の画面が、画面の上のどこに映るかを出す（2D の中身をそこへ重ねるため）。カメラを決めた後に呼ぶ */
 	void CalcPanelRect();
+	/** Zoom の間、カメラを端末の画面へ前進させる。毎フレーム呼ぶ */
+	void UpdateZoomCamera();
 	/** phase に進み、その経過時間を 0 にする */
 	void ChangePhase(const Phase phase);
 	/** 画面の中のコードの文字を、時間に合わせて作り直す（打ち込むように 1 文字ずつ出す・数字を変える） */
 	void UpdateCode();
-	/** 端末の画面の中（コード・ロゴ・PRESS START）を描く。alpha で全体を薄くする */
-	void DrawPanel(RenderContext& rc, const float alpha);
-	/** 端末のまわりに浮かぶ数字を描く */
-	void DrawFloatingDigits();
+	/** 端末の画面の中（コード・ロゴ・PRESS ANY BUTTON）を描く。alpha で全体を薄くする。panelScale で位置と大きさを大きくする（寄っていく間） */
+	void DrawPanel(RenderContext& rc, const float alpha, const float panelScale);
+	/** 端末のまわりに浮かぶ数字を描く。panelScale で外へ広げる（寄っていく間、まわりの数字が後ろへ流れて見える） */
+	void DrawFloatingDigits(const float panelScale);
 	/** ダイブ中に、真ん中から外へ飛んでいく数字を描く */
 	void DrawDiveDigits();
 	/** ダイブ中に落ちていく主人公の絵を描く。progress はダイブの進み（0〜1） */
@@ -79,6 +81,7 @@ private:
 	Vector2 m_panelCenter;				///< 端末の画面の中心が映る位置（ピクセル。画面の中央が 0,0）
 	Vector2 m_panelSize;				///< 端末の画面が映る大きさ（ピクセル）
 	Vector2 m_touchPosition;			///< 親指の先が映る位置（輪を出す）
+	float m_panelBaseHeight = 0.0f;		///< 寄る前の、端末の画面が映る高さ（ピクセル）。今の高さと比べて、2D の中身を何倍にするかを出す
 	HudShape m_panel;					///< 端末の画面（Assets/shader/titlePanel.fx）
 	HudShape m_touch;					///< 親指のまわりの輪（Assets/shader/titleTouch.fx）
 	HudShape m_glitch;					///< ロゴに重ねる帯（Assets/shader/titleGlitch.fx）
@@ -88,8 +91,7 @@ private:
 	SpriteRender m_logo;				///< ロゴの本番の版（logo_final.DDS。画像生成 AI で作り、D:\my\05_Assets\02_OVERFLOW\logo\ai の black_to_alpha.py で黒を透明にした）
 	SpriteRender m_logoGlitch;			///< ロゴのグリッチ版（logo_glitch.DDS。作り方は同じ）
 	SpriteRender m_diveHero;			///< ダイブ中に落ちていく主人公の後ろ姿（dive_hero.DDS。D:\my\05_Assets\02_OVERFLOW\title\dive_chibi.py で作った）
-	HudText m_press;					///< 「> PRESS START_」
-	HudText m_key;						///< キーボードの案内
+	HudText m_press;					///< 「> PRESS ANY BUTTON_」
 	std::array<HudText, FLOAT_DIGIT_NUM> m_floatDigits;	///< 端末のまわりに浮かぶ数字
 	std::array<HudText, DIVE_DIGIT_NUM> m_diveDigits;	///< ダイブ中に飛んでいく数字
 };

@@ -896,6 +896,9 @@ struct TitleParam
 	float fadeInTime = 0.0f;		///< 出るときに黒から戻す秒数
 	float tapTime = 0.0f;		///< 親指で押す秒数
 	float zoomTime = 0.0f;		///< ズームしていく秒数
+	float zoomEndDistance = 0.0f;	///< 寄りきったときの、端末の画面までの残り距離（cm）。動く前は約 38.7。約 20 以下で画面が視界を埋める
+	float zoomEndViewAngle = 0.0f;	///< 寄りきったときのカメラの縦の視野角（度）。cameraViewAngle と同じにすると広げない。残り距離 10 なら約 65 を超えると端末の縁が見える
+	float zoomWidenStartRate = 0.0f;	///< Zoom の進み（0〜1。時間の割合）のどこから視野角を広げ始めるか。0 以上 1 未満（1 だと 0 で割る）
 	float flashTime = 0.0f;		///< 画面が白く光る秒数
 	float diveTime = 0.0f;		///< 通路を落ちる秒数
 	float leaveTime = 0.0f;		///< 黒くする秒数
@@ -916,11 +919,9 @@ struct TitleParam
 	float glitchTime = 0.0f;		///< ロゴが乱れている秒数
 	float glitchWidth = 0.0f;		///< ロゴに重ねる帯の板の幅
 	float glitchHeight = 0.0f;		///< ロゴに重ねる帯の板の高さ
-	float pressHeight = 0.0f;		///< 「> PRESS START_」の文字の高さ
-	float pressY = 0.0f;		///< 「> PRESS START_」の高さ
+	float pressHeight = 0.0f;		///< 「> PRESS ANY BUTTON_」の文字の高さ
+	float pressY = 0.0f;		///< 「> PRESS ANY BUTTON_」の高さ
 	float cursorBlinkTime = 0.0f;		///< 「_」が点滅する間隔（秒）
-	float keyHeight = 0.0f;		///< キーボードの案内の文字の高さ
-	float keyY = 0.0f;		///< キーボードの案内の位置
 	float floatDigitHeight = 0.0f;		///< 浮かぶ数字の高さ
 	float diveDigitHeight = 0.0f;		///< ダイブ中の数字の高さ
 	float diveHeroSize = 0.0f;		///< ダイブ中に落ちていく主人公の絵の大きさ（ピクセル。画像は 512 x 512 で、体は 9 割くらい）
@@ -936,8 +937,7 @@ struct TitleParam
 	float touchSize = 0.0f;		///< 親指のまわりの輪の板の大きさ（ピクセル）
 	Vector4 codeColor;		///< コードの緑
 	Vector4 alertColor;		///< 「BUFFER OVERFLOW DETECTED」のマゼンタ
-	Vector4 pressColor;		///< 「> PRESS START_」のシアン
-	Vector4 keyColor;		///< キーボードの案内の灰色
+	Vector4 pressColor;		///< 「> PRESS ANY BUTTON_」のシアン
 };
 
 /** ステージの光の値（stage_light.json） */

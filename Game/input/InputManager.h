@@ -24,6 +24,8 @@ public:
 public:
     /**押した瞬間*/
     bool IsTrigger(const EnInputAction a) const;
+    /** どれか 1 つでも押した瞬間（タイトルの「PRESS ANY BUTTON」用。押したままの入力では反応しない） */
+    bool IsTriggerAny() const;
     /**押している間*/
     bool IsPress(const EnInputAction a) const;
     /**離した瞬間*/

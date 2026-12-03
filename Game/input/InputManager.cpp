@@ -54,6 +54,18 @@ bool InputManager::IsTrigger(const EnInputAction a) const
     return m_press[ToIndex(a)] && !m_prevPress[ToIndex(a)];
 }
 
+bool InputManager::IsTriggerAny() const
+{
+    for (int i = 0; i < ACTION_NUM; i++)
+    {
+        if (IsTrigger(static_cast<EnInputAction>(i)))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool InputManager::IsPress(const EnInputAction a) const
 {
     return m_press[ToIndex(a)];
