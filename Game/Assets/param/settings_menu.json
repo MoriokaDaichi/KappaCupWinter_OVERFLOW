@@ -1,0 +1,22 @@
+{
+  "headerHeight": 64.0,
+  "headerY": 330.0,
+  "labelHeight": 34.0,
+  "labelX": -430.0,
+  "valueHeight": 34.0,
+  "valueX": 290.0,
+  "itemTopY": 220.0,
+  "itemSpacing": 62.0,
+  "cursorX": -20.0,
+  "cursorWidth": 1000.0,
+  "cursorHeight": 54.0,
+  "guideHeight": 22.0,
+  "guideY": -330.0,
+  "dimColor": [ 0.0, 0.0, 0.05, 0.75 ],
+  "headerColor": [ 0.0, 0.9, 1.0, 1.0 ],
+  "selectedColor": [ 1.0, 1.0, 1.0, 1.0 ],
+  "unselectedColor": [ 0.5, 0.6, 0.7, 1.0 ],
+  "valueColor": [ 0.0, 0.9, 1.0, 1.0 ],
+  "cursorColor": [ 0.0, 0.9, 1.0, 1.0 ],
+  "guideColor": [ 0.6, 0.7, 0.8, 1.0 ]
+}

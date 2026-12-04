@@ -43,5 +43,30 @@
   "touchSize": 220.0,
   "codeColor": [ 0.25, 1.0, 0.6, 0.75 ],
   "alertColor": [ 1.0, 0.17, 0.84, 1.0 ],
-  "pressColor": [ 0.0, 0.9, 1.0, 1.0 ]
+  "pressColor": [ 0.0, 0.9, 1.0, 1.0 ],
+  "menu": {
+    "swipeTime": 0.5,
+    "swipeSwitchRate": 0.53,
+    "swipeBackTime": 0.65,
+    "swipeBackSwitchRate": 0.66,
+    "swipeTouchHeight": 1.0,
+    "swipeTrailSize": 90.0,
+    "swipeTrailInterval": 0.008,
+    "swipeTrailLifeTime": 0.25,
+    "swipeSlide": 40.0,
+    "menuItemHeight": 40.0,
+    "menuItemTopY": 50.0,
+    "menuItemSpacing": 80.0,
+    "menuCursorWidth": 520.0,
+    "menuCursorHeight": 62.0,
+    "menuGuideHeight": 20.0,
+    "menuGuideY": -88.0,
+    "settingsZoomTime": 0.45,
+    "settingsPanelHeight": 1000.0,
+    "settingsShowRate": 0.8,
+    "menuSelectedColor": [ 1.0, 1.0, 1.0, 1.0 ],
+    "menuUnselectedColor": [ 0.5, 0.6, 0.7, 1.0 ],
+    "menuCursorColor": [ 0.0, 0.9, 1.0, 1.0 ],
+    "menuGuideColor": [ 0.6, 0.7, 0.8, 1.0 ]
+  }
 }

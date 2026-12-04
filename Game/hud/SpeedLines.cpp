@@ -3,6 +3,7 @@
 
 #include "actor/BattleCharacter.h"
 #include "effect/SpeedFlame.h"
+#include "settings/GameSettings.h"
 
 namespace
 {
@@ -69,14 +70,15 @@ void SpeedLines::Update()
 
 	// 1 枚目はいつも、2 枚目は強いときだけ重ねる（線が増えて見える）。2 枚目は別の絵を、半分ずらした大きさで出す
 	// 濃さは強さの平方根にする（弱いうちから見えるように）
-	const float visibility = sqrtf(m_strength);
+	// 設定画面の「画面演出の強さ」も掛ける（線と画面の端の色の両方）
+	const float visibility = sqrtf(m_strength) * nsSettings::GetEffectRate();
 	UpdateLine(m_lines[m_frame], phase, m_isFlipped, visibility * m_hudParam.speedLines.lineAlpha);
 	const float secondRate = (m_strength - m_hudParam.speedLines.secondLayerStart) / (1.0f - m_hudParam.speedLines.secondLayerStart);
 	if (secondRate > 0.0f)
 	{
 		const int second = (m_frame + FRAME_COUNT / 2) % FRAME_COUNT;
 		const float secondPhase = phase + 0.5f - floorf(phase + 0.5f);
-		UpdateLine(m_lines[second], secondPhase, !m_isFlipped, secondRate * m_hudParam.speedLines.lineAlpha);
+		UpdateLine(m_lines[second], secondPhase, !m_isFlipped, secondRate * nsSettings::GetEffectRate() * m_hudParam.speedLines.lineAlpha);
 	}
 
 	const Vector3 vignetteColor = LerpColor(m_hudParam.speedLines.vignetteColor, m_hudParam.speedLines.odVignetteColor, m_overdrive);

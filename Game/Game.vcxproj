@@ -299,6 +299,9 @@
     <ClCompile Include="scene\MenuSelector.cpp" />
     <ClCompile Include="scene\Fade.cpp" />
     <ClCompile Include="hud\PauseMenu.cpp" />
+    <ClCompile Include="hud\SettingsMenu.cpp" />
+    <ClCompile Include="settings\GameSettings.cpp" />
+    <ClCompile Include="scene\TitleArms.cpp" />
     <ClCompile Include="hud\DefeatFlash.cpp" />
     <ClCompile Include="hud\DefeatBurst.cpp" />
     <ClCompile Include="hud\SpeedLines.cpp" />
@@ -390,6 +393,9 @@
     <ClInclude Include="scene\MenuSelector.h" />
     <ClInclude Include="scene\Fade.h" />
     <ClInclude Include="hud\PauseMenu.h" />
+    <ClInclude Include="hud\SettingsMenu.h" />
+    <ClInclude Include="settings\GameSettings.h" />
+    <ClInclude Include="scene\TitleArms.h" />
     <ClInclude Include="hud\DefeatFlash.h" />
     <ClInclude Include="hud\DefeatBurst.h" />
     <ClInclude Include="hud\SpeedLines.h" />

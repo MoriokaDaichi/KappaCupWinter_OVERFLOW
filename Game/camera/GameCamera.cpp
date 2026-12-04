@@ -4,6 +4,7 @@
 #include "input/InputManager.h"
 #include "actor/characterState/WallRunState.h"
 #include "debug/LoadTimer.h"
+#include "settings/GameSettings.h"
 
 bool GameCamera::Start()
 {
@@ -52,8 +53,9 @@ void GameCamera::Rotate()
 
 	const float dt = g_gameTime->GetFrameDeltaTime();
 
-	m_yaw += stick.x * m_param.rotateSpeedX * dt;
-	m_pitch += stick.y * m_param.rotateSpeedY * dt;
+	// 設定画面の感度を掛ける（縦は上下反転のときマイナス）
+	m_yaw += stick.x * m_param.rotateSpeedX * nsSettings::GetCameraSpeedRateX() * dt;
+	m_pitch += stick.y * m_param.rotateSpeedY * nsSettings::GetCameraSpeedRateY() * dt;
 
 	if (m_pitch < m_param.pitchMin)
 	{
@@ -113,7 +115,8 @@ void GameCamera::UpdateSpeedRate()
 	const float defeatKickRate = (m_param.defeatKickTime > 0.0f) ? m_defeatKickTimer / m_param.defeatKickTime : 0.0f;
 	const float defeatKick = m_param.defeatViewAngleKick * defeatKickRate * defeatKickRate;
 
-	const float viewAngle = angle + kick + defeatKick + downKick;
+	// 一瞬広げる・狭める演出には、設定画面の「画面演出の強さ」を掛ける（酔いやすい人が弱められるように）
+	const float viewAngle = angle + (kick + defeatKick + downKick) * nsSettings::GetEffectRate();
 
 	g_camera3D->SetViewAngle(Math::DegToRad(viewAngle));
 }

@@ -8,6 +8,7 @@
 #include "scene/SceneExposure.h"
 #include "param/GameParam.h"
 #include "sound/GameSound.h"
+#include "settings/GameSettings.h"
 #include <cfloat>
 #include <cstdlib>
 
@@ -40,6 +41,15 @@ namespace
 		Vector2(640.0f, 440.0f), Vector2(560.0f, 390.0f), Vector2(820.0f, -120.0f),
 	};
 
+	/** メニューの項目（並びは MENU_GAME_START・MENU_SETTINGS と同じ） */
+	const char* MENU_TEXTS[] = { u8"ゲームスタート", u8"設定" };
+
+	/** 0〜1 の t を、始めと終わりをゆっくりにした 0〜1 にする */
+	float SmoothStep(const float t)
+	{
+		return t * t * (3.0f - 2.0f * t);
+	}
+
 	/** 0〜9 と A〜F から 1 文字 */
 	char RandomHex()
 	{
@@ -61,9 +71,6 @@ namespace
 	constexpr float SCREEN_HALF_WIDTH = 11.5f;				///< 画面の大きさの半分
 	constexpr float SCREEN_HALF_HEIGHT = 6.8f;
 	constexpr float SCREEN_FRONT = 0.7f;					///< 画面の、端末の中心からの前への出っぱり（厚さの半分）
-	constexpr float THUMB_FROM_EDGE = 12.7f;				///< 親指の先の、端末の中心からの横のずれ
-	constexpr float THUMB_DOWN = 2.0f;						///< 親指の先の、中心からの下へのずれ
-	constexpr float THUMB_FRONT = 1.8f;						///< 親指の先の、前への出っぱり
 	constexpr float Z_UP_ROTATION = -90.0f;					///< Z が上のモデルを Y が上に起こす回転（X 軸のまわり、度）。エンジンの enModelUpAxisZ と同じ
 
 	/** 3ds Max の座標（Z が上、-Y が前）を、ゲームの座標（Y が上、+Z が前）に直す */
@@ -96,16 +103,8 @@ void TitleScene::InitModels()
 	Quaternion zUpToYUp;
 	zUpToYUp.SetRotationDegX(Z_UP_ROTATION);
 
-	// 腕と手は、ゲームの主人公と同じテクスチャ（player フォルダ）に、上からの光とふちのシアンの光を足して描く（titleArms.fx）
-	ModelInitData armsData;
-	armsData.m_tkmFilePath = "Assets/modelData/player/title_arms.tkm";
-	armsData.m_fxFilePath = "Assets/shader/titleArms.fx";
-	armsData.m_colorBufferFormat[0] = DXGI_FORMAT_R16G16B16A16_FLOAT;
-	armsData.m_modelUpAxis = enModelUpAxisY;
-	m_arms.InitForwardRendering(armsData);
-	m_arms.SetShadowCasterFlag(false);
-	m_arms.SetRotation(zUpToYUp);
-	m_arms.Update();
+	// 腕と手は骨入りで、親指でスワイプするアニメーションを流す（TitleArms）
+	m_arms.Init(zUpToYUp);
 
 	ModelInitData tabletData;
 	tabletData.m_tkmFilePath = "Assets/modelData/title/title_tablet.tkm";
@@ -151,37 +150,47 @@ void TitleScene::CalcPanelRect()
 	}
 	m_panelCenter = Vector2((minPos.x + maxPos.x) * 0.5f, (minPos.y + maxPos.y) * 0.5f);
 	m_panelSize = Vector2(maxPos.x - minPos.x, maxPos.y - minPos.y);
+}
 
-	// 親指の先は左右に 1 つずつある。画面の右に映るほうに輪を出す
-	m_touchPosition = Vector2(-FLT_MAX, 0.0f);
-	for (const float side : { -1.0f, 1.0f })
+void TitleScene::UpdateThumb(const float dt)
+{
+	// 親指の先の骨が、画面の上で映る位置（輪と光の跡を出す）
+	const Vector3 tip = m_arms.GetThumbTipPosition();
+	nsScreen::CalcScreenPosition(tip, m_touchPosition);
+
+	// 画面の表からの高さが swipeTouchHeight より低ければ、画面に当たっているとみなす
+	// （画面は左右に対称なので、モデルが左右反転して映っていても高さは変わらない）
+	const Vector3 toTip = tip - ToEngine(TABLET_CENTER + TABLET_NORMAL * SCREEN_FRONT);
+	const float height = toTip.Dot(ToEngine(TABLET_NORMAL));
+	const bool isTouching = height < m_menuParam.swipeTouchHeight && (m_phase == Phase::Swipe || m_phase == Phase::SwipeBack);
+
+	// 光の跡: 当たっている間、swipeTrailInterval ごとに今の位置を置く。置いた点は swipeTrailLifeTime で消える
+	for (float& age : m_trailAges)
 	{
-		const Vector3 thumb = TABLET_CENTER + TABLET_RIGHT * (side * THUMB_FROM_EDGE) - TABLET_UP * THUMB_DOWN + TABLET_NORMAL * THUMB_FRONT;
-		Vector2 screenPos;
-		nsScreen::CalcScreenPosition(ToEngine(thumb), screenPos);
-		if (screenPos.x > m_touchPosition.x)
-		{
-			m_touchPosition = screenPos;
-		}
+		age += dt;
+	}
+	m_trailTimer -= dt;
+	if (isTouching && m_trailTimer <= 0.0f)
+	{
+		m_trailTimer = m_menuParam.swipeTrailInterval;
+		m_trailPoints[m_trailNext] = m_touchPosition;
+		m_trailAges[m_trailNext] = 0.0f;
+		m_trailNext = (m_trailNext + 1) % TRAIL_POINT_NUM;
 	}
 }
 
-void TitleScene::UpdateZoomCamera()
+float TitleScene::GetScreenDistance() const
 {
-	const float rate = min(m_phaseTime / m_param.zoomTime, 1.0f);
-	const float easedRate = rate * rate * rate;
+	// 端末の中心までの長さから、画面の出っぱりを引く
+	return ToEngine(TABLET_CENTER).Length() - SCREEN_FRONT;
+}
 
+void TitleScene::MoveCamera(const float moveDistance, const float viewAngle)
+{
+	// 目から端末の中心への向きは、画面の向き（TABLET_NORMAL）のちょうど逆なので、この線の上を進めば画面は真ん中のまま大きくなる
 	// Normalize で書き換えるので const にしない
 	Vector3 toScreen = ToEngine(TABLET_CENTER);
-	// 目から画面の表までの距離（端末の中心までの長さから、画面の出っぱりを引く）
-	const float screenDistance = toScreen.Length() - SCREEN_FRONT;
 	toScreen.Normalize();
-
-	const float moveDistance = (screenDistance - m_param.zoomEndDistance) * easedRate;
-
-	// Zoom の終わりのほう（zoomWidenStartRate から）だけ視野角を広げる。その間の進み（0〜1）
-	const float widenRate = max(0.0f,(rate - m_param.zoomWidenStartRate) / (1.0f - m_param.zoomWidenStartRate));
-	const float viewAngle = Math::Lerp(widenRate, m_param.cameraViewAngle, m_param.zoomEndViewAngle);
 
 	g_camera3D->SetPosition(toScreen * moveDistance);
 	g_camera3D->SetViewAngle(Math::DegToRad(viewAngle));
@@ -190,14 +199,50 @@ void TitleScene::UpdateZoomCamera()
 	CalcPanelRect();
 }
 
+void TitleScene::UpdateZoomCamera()
+{
+	const float rate = min(m_phaseTime / m_param.zoomTime, 1.0f);
+	const float easedRate = rate * rate * rate;
+	const float moveDistance = (GetScreenDistance() - m_param.zoomEndDistance) * easedRate;
+
+	// Zoom の終わりのほう（zoomWidenStartRate から）だけ視野角を広げる。その間の進み（0〜1）
+	const float widenRate = max(0.0f,(rate - m_param.zoomWidenStartRate) / (1.0f - m_param.zoomWidenStartRate));
+	const float viewAngle = Math::Lerp(widenRate, m_param.cameraViewAngle, m_param.zoomEndViewAngle);
+	MoveCamera(moveDistance, viewAngle);
+}
+
+bool TitleScene::UpdateSettingsZoom(const float dt)
+{
+	// 開いていれば 1 へ、閉じていれば 0 へ、時間に比例して進める（途中で閉じても、そこから引き返す）
+	const float step = dt / m_menuParam.settingsZoomTime;
+	m_settingsZoom = m_isSettingsOpen ? min(m_settingsZoom + step, 1.0f) : max(m_settingsZoom - step, 0.0f);
+
+	// 映る高さは、画面までの距離に反比例する（寄る前の高さ m_panelBaseHeight × 寄る前の距離 ÷ 今の距離）
+	// なので、映る高さを settingsPanelHeight にするには、画面までの距離を「寄る前の高さ × 寄る前の距離 ÷ settingsPanelHeight」にする
+	const float screenDistance = GetScreenDistance();
+	const float endDistance = m_panelBaseHeight * screenDistance / m_menuParam.settingsPanelHeight;
+	MoveCamera((screenDistance - endDistance) * SmoothStep(m_settingsZoom), m_param.cameraViewAngle);
+
+	return !m_isSettingsOpen && m_settingsZoom <= 0.0f;
+}
+
+Vector2 TitleScene::GetMenuItemPosition(const int index, const float panelScale) const
+{
+	const float y = m_menuParam.menuItemTopY - m_menuParam.menuItemSpacing * index;
+	return Vector2(m_panelCenter.x, m_panelCenter.y + y * panelScale);
+}
+
 bool TitleScene::Start()
 {
 	static_assert(ARRAYSIZE(CODE_LINES) == CODE_LINE_NUM, "CODE_LINES の数を CODE_LINE_NUM と合わせてください");
 	static_assert(ARRAYSIZE(FLOAT_DIGITS) == FLOAT_DIGIT_NUM, "FLOAT_DIGITS の数を FLOAT_DIGIT_NUM と合わせてください");
+	static_assert(ARRAYSIZE(MENU_TEXTS) == MENU_ITEM_NUM, "MENU_TEXTS の数を MENU_ITEM_NUM と合わせてください");
 
 	// 音とタイトルの値（sound.json・title.json・text.json）は、この下ですぐ使うので最初に読む
 	// 裏の読み込み（m_prefetcher）を始める前に、メインのスレッドで読む
 	nsGameParam::LoadForTitle();
+	// 設定（音量など）は、音を鳴らす前に読む
+	nsSettings::Load();
 	nsSound::Load();
 
 	m_fade = FindGO<Fade>(Fade::NAME);
@@ -215,6 +260,22 @@ bool TitleScene::Start()
 	m_glitch.Init("Assets/shader/titleGlitch.fx", m_param.glitchWidth, m_param.glitchHeight);
 	m_dive.Init("Assets/shader/titleDive.fx", UI_SPACE_WIDTH, UI_SPACE_HEIGHT);
 	m_dive.SetRealTime(true);
+	for (HudShape& dot : m_trailDots)
+	{
+		dot.Init("Assets/shader/titleSwipe.fx", m_menuParam.swipeTrailSize, m_menuParam.swipeTrailSize);
+	}
+	// 置いていない点は、最初から消えている扱いにする
+	m_trailAges.fill(m_menuParam.swipeTrailLifeTime);
+	m_menuCursor.Init("Assets/shader/hudTutorial.fx", m_menuParam.menuCursorWidth, m_menuParam.menuCursorHeight);
+	m_menuCursor.SetRealTime(true);
+	for (int i = 0; i < MENU_ITEM_NUM; i++)
+	{
+		m_menuItems[i].Init(m_menuParam.menuItemHeight, JapaneseText::Align::Center);
+		m_menuItems[i].SetText(MENU_TEXTS[i]);
+	}
+	m_menuGuide.Init(m_menuParam.menuGuideHeight, JapaneseText::Align::Center);
+	m_menuGuide.SetText(u8"[A] 決定　[B] 戻る");
+	m_settingsMenu.Init();
 
 	for (int i = 0; i < CODE_LINE_NUM; i++)
 	{
@@ -265,15 +326,67 @@ void TitleScene::Update()
 	m_phaseTime += dt;
 
 	UpdateCode();
+	m_arms.Update(dt);
 
 	switch (m_phase)
 	{
 	case Phase::Idle:
-		// どのボタンでも始める（押した瞬間だけ。リザルトから押したまま戻ってきても、すぐには始まらない）
+		// どのボタンでもメニューへ（押した瞬間だけ。リザルトから押したまま戻ってきても、すぐには進まない）
 		if (input.IsTriggerAny())
 		{
 			nsSound::Play(EnSound::UiDecide);
-			ChangePhase(Phase::Tap);
+			m_menuSelector.Reset(MENU_GAME_START);
+			m_arms.Play(TitleArms::Clip::Swipe);
+			ChangePhase(Phase::Swipe);
+		}
+		break;
+	case Phase::Swipe:
+		if (m_phaseTime >= m_menuParam.swipeTime)
+		{
+			ChangePhase(Phase::Menu);
+		}
+		break;
+	case Phase::Menu:
+		if (m_menuSelector.Update(input, MENU_ITEM_NUM))
+		{
+			nsSound::Play(EnSound::UiCursor);
+		}
+		if (input.IsTrigger(EnInputAction::Cancel))
+		{
+			nsSound::Play(EnSound::UiCancel);
+			m_arms.Play(TitleArms::Clip::SwipeBack);
+			ChangePhase(Phase::SwipeBack);
+		}
+		else if (input.IsTrigger(EnInputAction::Jump))
+		{
+			nsSound::Play(EnSound::UiDecide);
+			if (m_menuSelector.GetIndex() == MENU_GAME_START)
+			{
+				ChangePhase(Phase::Tap);
+			}
+			else
+			{
+				m_settingsMenu.Open();
+				m_isSettingsOpen = true;
+				ChangePhase(Phase::Settings);
+			}
+		}
+		break;
+	case Phase::SwipeBack:
+		if (m_phaseTime >= m_menuParam.swipeBackTime)
+		{
+			ChangePhase(Phase::Idle);
+		}
+		break;
+	case Phase::Settings:
+		// 寄りきってから操作を受け付ける（寄っている途中の文字は小さくて読めないため）
+		if (m_isSettingsOpen && m_settingsZoom >= 1.0f && m_settingsMenu.Update(input))
+		{
+			m_isSettingsOpen = false;
+		}
+		if (UpdateSettingsZoom(dt))
+		{
+			ChangePhase(Phase::Menu);
 		}
 		break;
 	case Phase::Tap:
@@ -328,6 +441,9 @@ void TitleScene::Update()
 		break;
 	}
 
+	// カメラを動かし終えてから、親指の先が映る位置を出す
+	UpdateThumb(dt);
+
 	// BGM は、落ちていく間にだんだん小さくし、黒くし始めたら止める（ゲームの BGM は Game の Begin から鳴る）
 	const float bgmRate = (m_phase == Phase::Dive) ? max(0.0f, 1.0f - m_phaseTime / m_param.diveTime) : 1.0f;
 	nsSound::SetLoop(EnSound::TitleBgm, m_phase != Phase::Leave, bgmRate);
@@ -371,7 +487,80 @@ void TitleScene::UpdateCode()
 	}
 }
 
-void TitleScene::DrawPanel(RenderContext& rc, const float alpha, const float panelScale)
+void TitleScene::CalcPageLook(float& logoAlpha, float& logoOffset, float& menuAlpha, float& menuOffset) const
+{
+	logoAlpha = 0.0f;
+	logoOffset = 0.0f;
+	menuAlpha = 0.0f;
+	menuOffset = 0.0f;
+
+	if (m_phase == Phase::Idle)
+	{
+		logoAlpha = 1.0f;
+		return;
+	}
+	if (m_phase != Phase::Swipe && m_phase != Phase::SwipeBack)
+	{
+		menuAlpha = 1.0f;
+		return;
+	}
+
+	// 出ていく画面は、入れ替える所まで親指と同じ向きへ少しずれながら薄くなる。入ってくる画面は、反対側から少しずれて濃くなる
+	// 上へスワイプ（メニューへ）なら dir は +1、下へ（ロゴへ戻る）なら -1（ずらすのは縦。画面の座標は上がプラス）
+	const bool isForward = m_phase == Phase::Swipe;
+	const float dir = isForward ? 1.0f : -1.0f;
+	const float rate = GetSwipeRate();
+	const float switchRate = GetSwipeSwitchRate();
+	float outAlpha = 0.0f;
+	float outOffset = 0.0f;
+	float inAlpha = 0.0f;
+	float inOffset = 0.0f;
+	if (rate < switchRate)
+	{
+		const float outRate = rate / switchRate;
+		outAlpha = 1.0f - outRate * 0.5f;
+		outOffset = dir * m_menuParam.swipeSlide * outRate;
+	}
+	else
+	{
+		const float inRate = (rate - switchRate) / (1.0f - switchRate);
+		inAlpha = inRate;
+		inOffset = -dir * m_menuParam.swipeSlide * (1.0f - inRate);
+	}
+
+	logoAlpha = isForward ? outAlpha : inAlpha;
+	logoOffset = isForward ? outOffset : inOffset;
+	menuAlpha = isForward ? inAlpha : outAlpha;
+	menuOffset = isForward ? inOffset : outOffset;
+}
+
+bool TitleScene::IsSwipeGlitch() const
+{
+	if (m_phase != Phase::Swipe && m_phase != Phase::SwipeBack)
+	{
+		return false;
+	}
+	// 入れ替える瞬間の前後 glitchTime の間
+	const float switchTime = GetSwipeSwitchRate() * GetSwipeTime();
+	return fabsf(m_phaseTime - switchTime) < m_param.glitchTime * 0.5f;
+}
+
+float TitleScene::GetSwipeTime() const
+{
+	return (m_phase == Phase::SwipeBack) ? m_menuParam.swipeBackTime : m_menuParam.swipeTime;
+}
+
+float TitleScene::GetSwipeSwitchRate() const
+{
+	return (m_phase == Phase::SwipeBack) ? m_menuParam.swipeBackSwitchRate : m_menuParam.swipeSwitchRate;
+}
+
+float TitleScene::GetSwipeRate() const
+{
+	return min(m_phaseTime / GetSwipeTime(), 1.0f);
+}
+
+void TitleScene::DrawCode(const float alpha, const float panelScale)
 {
 	if (alpha <= 0.0f)
 	{
@@ -387,21 +576,34 @@ void TitleScene::DrawPanel(RenderContext& rc, const float alpha, const float pan
 		m_code[i].SetPosition(Vector2(m_panelCenter.x + m_param.codeLeft * panelScale, m_panelCenter.y + y * panelScale), panelScale);
 		m_code[i].Draw();
 	}
+}
 
-	// ロゴ: ふだんは光る本番の画像。ときどき（と、押した瞬間）色ずれのグリッチ版に切り替え、左右に震わせて帯を重ねる
-	const bool isGlitch = fmodf(m_time, m_param.glitchInterval) < m_param.glitchTime || m_phase == Phase::Tap;
+void TitleScene::DrawLogoPage(RenderContext& rc, const float alpha, const float offsetY, const float panelScale)
+{
+	if (alpha <= 0.0f)
+	{
+		return;
+	}
+	const float x = m_panelCenter.x;
+	// 中心の高さをずらす（スワイプ）。以下の高さはすべてここから
+	const float centerY = m_panelCenter.y + offsetY * panelScale;
+
+	// ロゴ: ふだんは光る本番の画像。ときどき（と、スワイプで入れ替わる瞬間）色ずれのグリッチ版に切り替え、左右に震わせて帯を重ねる
+	const bool isSwipeGlitch = IsSwipeGlitch();
+	const bool isGlitch = fmodf(m_time, m_param.glitchInterval) < m_param.glitchTime || isSwipeGlitch;
 	SpriteRender& logo = isGlitch ? m_logoGlitch : m_logo;
 	const float shake = isGlitch ? static_cast<float>(std::rand() % (m_param.logoShake * 2 + 1) - m_param.logoShake) : 0.0f;
 	const float logoScale = isGlitch ? m_param.logoGlitchScale : 1.0f;
 	logo.SetMulColor(Vector4(1.0f, 1.0f, 1.0f, alpha));
-	logo.SetPosition(Vector3(m_panelCenter.x + shake * panelScale, m_panelCenter.y + m_param.logoY * panelScale, 0.0f));
+	logo.SetPosition(Vector3(x + shake * panelScale, centerY + m_param.logoY * panelScale, 0.0f));
 	logo.SetScale(Vector3(logoScale * panelScale, logoScale * panelScale, 1.0f));
 	logo.Update();
 	logo.Draw(rc);
 
-	if (isGlitch)
+	// スワイプの瞬間の帯は Render が 1 回だけ描く（1 つの板は 1 フレームに 1 回しか描けないため）
+	if (isGlitch && !isSwipeGlitch)
 	{
-		m_glitch.Update(Vector2(m_panelCenter.x, m_panelCenter.y + m_param.logoY * panelScale), Vector4(1.0f, 1.0f, 1.0f, alpha), 1.0f, 0.0f, 0.0f, panelScale);
+		m_glitch.Update(Vector2(x, centerY + m_param.logoY * panelScale), Vector4(1.0f, 1.0f, 1.0f, alpha), 1.0f, 0.0f, 0.0f, panelScale);
 		m_glitch.Draw();
 	}
 
@@ -409,11 +611,72 @@ void TitleScene::DrawPanel(RenderContext& rc, const float alpha, const float pan
 	const bool isCursorOn = m_phase != Phase::Idle || fmodf(m_time, m_param.cursorBlinkTime * 2.0f) < m_param.cursorBlinkTime;
 	m_press.SetText(isCursorOn ? PRESS_TEXT_CURSOR : PRESS_TEXT);
 	m_press.SetColor(Vector4(m_param.pressColor.x, m_param.pressColor.y, m_param.pressColor.z, alpha));
-	m_press.SetPosition(Vector2(m_panelCenter.x, m_panelCenter.y  + m_param.pressY * panelScale), panelScale);
+	m_press.SetPosition(Vector2(x, centerY + m_param.pressY * panelScale), panelScale);
 	m_press.Draw();
 }
 
-void TitleScene::DrawFloatingDigits(const float panelScale)
+void TitleScene::DrawMenuPage(RenderContext& rc, const float alpha, const float offsetY, const float panelScale)
+{
+	if (alpha <= 0.0f)
+	{
+		return;
+	}
+	const float y = offsetY * panelScale;
+
+	// 帯を先に描き、その上に文字を重ねる（2D は描く予約をした順に重なる）
+	const int selected = m_menuSelector.GetIndex();
+	const Vector4& cursorColor = m_menuParam.menuCursorColor;
+	// Vector2 には足し算がないので、y だけずらす
+	Vector2 cursorPosition = GetMenuItemPosition(selected, panelScale);
+	cursorPosition.y += y;
+	m_menuCursor.Update(cursorPosition, Vector4(cursorColor.x, cursorColor.y, cursorColor.z, cursorColor.w * alpha), 1.0f, 0.0f, 0.0f, panelScale);
+	m_menuCursor.Draw();
+
+	for (int i = 0; i < MENU_ITEM_NUM; i++)
+	{
+		const Vector4& color = (i == selected) ? m_menuParam.menuSelectedColor : m_menuParam.menuUnselectedColor;
+		Vector2 itemPosition = GetMenuItemPosition(i, panelScale);
+		itemPosition.y += y;
+		m_menuItems[i].SetColor(Vector4(color.x, color.y, color.z, color.w * alpha));
+		m_menuItems[i].SetPosition(itemPosition, panelScale);
+		m_menuItems[i].Draw(rc);
+	}
+
+	const Vector4& guideColor = m_menuParam.menuGuideColor;
+	m_menuGuide.SetColor(Vector4(guideColor.x, guideColor.y, guideColor.z, guideColor.w * alpha));
+	m_menuGuide.SetPosition(Vector2(m_panelCenter.x, m_panelCenter.y + y + m_menuParam.menuGuideY * panelScale), panelScale);
+	m_menuGuide.Draw(rc);
+}
+
+void TitleScene::DrawTouch(const float panelScale)
+{
+	// 設定を出している間は、親指は画面の外（寄っているので見えない）
+	if (m_phase == Phase::Settings)
+	{
+		return;
+	}
+
+	// スワイプの光の跡: 親指の先が通った所に置いた点を、古いほど薄く小さく描く
+	for (int i = 0; i < TRAIL_POINT_NUM; i++)
+	{
+		const float life = 1.0f - m_trailAges[i] / m_menuParam.swipeTrailLifeTime;
+		if (life <= 0.0f)
+		{
+			continue;
+		}
+		m_trailDots[i].Update(m_trailPoints[i], Vector4(1.0f, 1.0f, 1.0f, life), 0.0f, 0.0f, 0.0f, (0.4f + 0.6f * life) * panelScale);
+		m_trailDots[i].Draw();
+	}
+
+	// ゲームスタートを押す間は、その文字の所に輪を出して広げる。それ以外は、親指の先（骨の位置）でゆっくり脈打つ
+	const bool isTapping = m_phase == Phase::Tap || m_phase == Phase::Zoom || m_phase == Phase::Flash;
+	const float press = (m_phase == Phase::Tap) ? min(m_phaseTime / m_param.tapTime, 1.0f) : (isTapping ? 1.0f : 0.0f);
+	const Vector2 position = isTapping ? GetMenuItemPosition(MENU_GAME_START, panelScale) : m_touchPosition;
+	m_touch.Update(position, Vector4::White, press);
+	m_touch.Draw();
+}
+
+void TitleScene::DrawFloatingDigits(const float panelScale, const float alpha)
 {
 	for (int i = 0; i < FLOAT_DIGIT_NUM; i++)
 	{
@@ -422,7 +685,7 @@ void TitleScene::DrawFloatingDigits(const float panelScale)
 		const Vector2 position(FLOAT_DIGIT_POSITIONS[i].x * panelScale, (FLOAT_DIGIT_POSITIONS[i].y + sinf(phase) * 10.0f) * panelScale);
 		const float flicker = 0.5f + 0.5f * sinf(phase * 2.3f);
 		const Vector4 color = (i == 2) ? m_param.alertColor : m_param.codeColor;
-		m_floatDigits[i].SetColor(Vector4(color.x, color.y, color.z, 0.4f + 0.5f * flicker));
+		m_floatDigits[i].SetColor(Vector4(color.x, color.y, color.z, (0.4f + 0.5f * flicker) * alpha));
 		m_floatDigits[i].SetPosition(position, panelScale);
 		m_floatDigits[i].Draw();
 	}
@@ -475,17 +738,38 @@ void TitleScene::Render(RenderContext& rc)
 	m_backConstant.time = m_time;
 	m_back.Draw(rc);
 	m_tablet.Draw(rc);
-	m_arms.Draw(rc);
+	m_arms.Draw();
 
-	// 2D: 端末の画面（押した後は白く光る）と、親指のまわりの輪
-	const float press = (m_phase == Phase::Tap) ? min(m_phaseTime / m_param.tapTime, 1.0f) : ((m_phase == Phase::Flash || m_phase == Phase::Zoom) ? 1.0f : 0.0f);
+	// 2D: 端末の画面（押した後は白く光る）
 	const float flash = (m_phase == Phase::Flash) ? min(m_phaseTime / m_param.flashTime, 1.0f) : 0.0f;
 	const float panelScale = m_panelSize.y / m_panelBaseHeight;
 	m_panel.Update(m_panelCenter, Vector4::White, 0.0f, flash, m_panelSize.y / max(m_panelSize.x, 1.0f), panelScale);
 	m_panel.Draw();
 
-	DrawPanel(rc, 1.0f - flash, panelScale);
-	m_touch.Update(m_touchPosition, Vector4::White, press);
-	m_touch.Draw();
-	DrawFloatingDigits(panelScale);
+	// 画面の中身（コード・ロゴの画面・メニューの画面）。設定へ寄っていく間は薄くして、設定の文字と入れ替える
+	const float settingsRate = SmoothStep(m_settingsZoom);
+	const float contentAlpha = (1.0f - flash) * (1.0f - settingsRate);
+	DrawCode(contentAlpha, panelScale);
+	float logoAlpha = 0.0f;
+	float logoOffset = 0.0f;
+	float menuAlpha = 0.0f;
+	float menuOffset = 0.0f;
+	CalcPageLook(logoAlpha, logoOffset, menuAlpha, menuOffset);
+	DrawLogoPage(rc, contentAlpha * logoAlpha, logoOffset, panelScale);
+	DrawMenuPage(rc, contentAlpha * menuAlpha, menuOffset, panelScale);
+	if (IsSwipeGlitch())
+	{
+		m_glitch.Update(Vector2(m_panelCenter.x, m_panelCenter.y + m_param.logoY * panelScale), Vector4::White, 1.0f, 0.0f, 0.0f, panelScale);
+		m_glitch.Draw();
+	}
+
+	// 設定: 寄りきる少し前（settingsShowRate）から濃くする。大きさは、端末の画面の高さに合わせて 1920×1080 の配置を縮める
+	if (m_phase == Phase::Settings)
+	{
+		const float settingsAlpha = max(0.0f, (settingsRate - m_menuParam.settingsShowRate) / (1.0f - m_menuParam.settingsShowRate));
+		m_settingsMenu.Draw(rc, m_panelCenter, m_panelSize.y / UI_SPACE_HEIGHT, settingsAlpha, false);
+	}
+
+	DrawTouch(panelScale);
+	DrawFloatingDigits(panelScale, 1.0f - settingsRate);
 }

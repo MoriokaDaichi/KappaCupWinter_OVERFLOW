@@ -2,6 +2,7 @@
 #include "hud/DefeatFlash.h"
 
 #include "actor/BattleCharacter.h"
+#include "settings/GameSettings.h"
 
 void DefeatFlash::Init(const BattleCharacter* player)
 {
@@ -35,7 +36,7 @@ void DefeatFlash::Update()
 	if (m_flashTimer > 0.0f)
 	{
 		m_flashTimer = max(m_flashTimer - g_gameTime->GetFrameDeltaTime(), 0.0f);
-		m_flash.SetMulColor(Vector4(m_hudParam.defeatFlash.flashColor.x, m_hudParam.defeatFlash.flashColor.y, m_hudParam.defeatFlash.flashColor.z, m_flashTimer / m_hudParam.defeatFlash.flashTime * m_hudParam.defeatFlash.flashAlpha));
+		m_flash.SetMulColor(Vector4(m_hudParam.defeatFlash.flashColor.x, m_hudParam.defeatFlash.flashColor.y, m_hudParam.defeatFlash.flashColor.z, m_flashTimer / m_hudParam.defeatFlash.flashTime * m_hudParam.defeatFlash.flashAlpha * nsSettings::GetEffectRate()));
 		m_flash.Update();
 	}
 }

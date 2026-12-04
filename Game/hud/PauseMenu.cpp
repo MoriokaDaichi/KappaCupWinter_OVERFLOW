@@ -7,7 +7,7 @@
 namespace
 {
 	// 並びは PauseMenu::Choice の Resume からの順と同じ。「やり直す」はチェックポイントからやり直す
-	const char* ITEM_TEXTS[] = { u8"再開", u8"やり直す", u8"タイトルに戻る" };
+	const char* ITEM_TEXTS[] = { u8"再開", u8"やり直す", u8"設定", u8"タイトルに戻る" };
 }
 
 void PauseMenu::Init()

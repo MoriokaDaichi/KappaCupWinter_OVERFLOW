@@ -42,7 +42,7 @@ enum class EnSound : int
 };
 
 /**
- * 音の読み込みと再生。音量は Assets/param/sound.json（F5 で読み直すと、次に鳴らす音から変わる）
+ * 音の読み込みと再生。音量は Assets/param/sound.json（F5 で読み直すと、次に鳴らす音から変わる）に、設定画面の音量（nsSettings。BGM と効果音で別）を掛ける
  * 距離で音量が変わらない 2D の音だけを使う。遠くの音（敵の射撃など）は鳴らさない
  */
 namespace nsSound
@@ -58,6 +58,8 @@ namespace nsSound
 	 * @param pitchRate		音の高さの割合（1 でそのまま、2 で 1 オクターブ上。2 まで）
 	 */
 	void SetLoop(const EnSound id, const bool isPlaying, const float volumeRate = 1.0f, const float pitchRate = 1.0f);
+	/** 鳴っているくり返す音（BGM など）の音量を、今の設定で掛け直す。設定画面で音量を変えたときに呼ぶ（ポーズ中は SetLoop が呼ばれないため） */
+	void RefreshVolumes();
 	/** くり返す音を全部止めて消す。Game が消えるときに呼ぶ（くり返す音は自分で消えないため） */
 	void StopAllLoops();
 }

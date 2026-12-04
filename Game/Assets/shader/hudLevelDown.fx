@@ -1,6 +1,6 @@
 /*!
  * @brief	速度 Lv ダウンの、画面の端の赤いにじみ。端ほど濃く、横に走るノイズの帯で画面を乱す
- * value: にじみの残り（1 から 0）、shapeColor: にじみの色
+ * value: にじみの残り（1 から 0）、shapeColor: にじみの色（a は濃さの倍率）
  */
 
 static const float EDGE_START = 0.55f;		// にじみが始まる、中心からの距離（板の半分を 1 とした割合）
@@ -65,7 +65,8 @@ float4 PSMain(PSInput In) : SV_Target0
 	const float side = smoothstep(BAND_INNER, 1.0f, abs(p.x));
 	const float bands = band * side * BAND_ALPHA;
 
-	const float alpha = saturate(max(edge, bands)) * saturate(value);
+	// shapeColor.a は設定画面の「画面演出の強さ」（LevelUpFlash が掛けて渡す）
+	const float alpha = saturate(max(edge, bands)) * saturate(value) * shapeColor.a;
 	if (alpha <= 0.001f)
 	{
 		discard;

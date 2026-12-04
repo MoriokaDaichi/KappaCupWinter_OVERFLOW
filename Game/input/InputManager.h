@@ -10,6 +10,8 @@ enum class EnInputAction : int {
     MenuUp,             ///< 十字キーの上（キーボードはテンキーの 8）。メニューで選ぶ
     MenuDown,           ///< 十字キーの下（キーボードはテンキーの 2）。メニューで選ぶ
     Cancel,             ///< B（キーボードは K）。メニューを閉じる
+    MenuLeft,           ///< 十字キーの左（キーボードはテンキーの 4）。設定画面で値を変える
+    MenuRight,          ///< 十字キーの右（キーボードはテンキーの 6）。設定画面で値を変える
     Num                 ///< 個数（配列の大きさに使う）
 };
 
@@ -32,9 +34,9 @@ public:
     bool IsRelease(const EnInputAction a) const;
     /**押し続けている秒数*/
     float GetHoldTime(const EnInputAction a) const;
-    /**左スティック*/
+    /**左スティック（設定画面のデッドゾーンより小さい倒し方は 0）*/
     Vector2 GetMove() const;
-    /**右スティック*/
+    /**右スティック（同上）*/
     Vector2 GetCamera() const;
     /**入力を止める・戻す*/
     void SetEnable(const bool enable);
@@ -54,5 +56,10 @@ private:
 
     /** 操作を配列の添え字に変える */
     static int ToIndex(const EnInputAction a);
+    /**
+     * 倒した量（長さ）が設定のデッドゾーンより小さければ 0 にする
+     * エンジンも 24% より内側を 0 にしているので、ここでは「それより広げる」分だけ効く
+     */
+    static Vector2 ApplyDeadZone(const Vector2& stick);
 };
 

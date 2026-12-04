@@ -111,7 +111,9 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam::SpeedLines, slowFrameTime, fastFram
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TextParam, glowStrength, glowAlpha)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ResultParam::Screen, fadeTime, rowInterval, firstRowTime, countTime, countTickInterval, graphTime, graphDrawTime, rankTime, stampTime, stampScale, flashTime, inputTime, headerHeight, subHeight, leftX, valueRightX, headerY, subY, labelHeight, valueHeight, rowTopY, rowSpacing, graphLabelY, graphLeftX, graphY, graphHeight, rankX, rankY, rankBoxWidth, rankBoxHeight, rankLabelHeight, rankLabelY, rankLetterHeight, rankLetterY, pressHeight, pressY, blinkSpeed, gridSpeed, gridColor, headerColor, subColor, failSubColor, labelColor, valueColor, goldColor, pressColor, rankSColor, rankAColor, rankBColor, rankOtherColor)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ResultParam::Graph, axisTextHeight, levelLabelGap, timeLabelGap, axisTextColor)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TitleParam, fadeInTime, tapTime, zoomTime, zoomEndDistance, zoomEndViewAngle, zoomWidenStartRate, flashTime, diveTime, leaveTime, codeHeight, codeLeft, codeTopY, codeBottomY, codeSpacing, codeLineDelay, codeTypeSpeed, codeRefreshTime, logoWidth, logoHeight, logoY, logoGlitchScale, logoShake, glitchInterval, glitchTime, glitchWidth, glitchHeight, pressHeight, pressY, cursorBlinkTime, floatDigitHeight, diveDigitHeight, diveHeroSize, diveHeroStartScale, diveHeroEndScale, diveHeroSwaySpeed, diveHeroSwayAngle, cameraViewAngle, cameraNear, cameraFar, exposureScale, lightBrightness, touchSize, codeColor, alertColor, pressColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TitleParam::Menu, swipeTime, swipeSwitchRate, swipeBackTime, swipeBackSwitchRate, swipeTouchHeight, swipeTrailSize, swipeTrailInterval, swipeTrailLifeTime, swipeSlide, menuItemHeight, menuItemTopY, menuItemSpacing, menuCursorWidth, menuCursorHeight, menuGuideHeight, menuGuideY, settingsZoomTime, settingsPanelHeight, settingsShowRate, menuSelectedColor, menuUnselectedColor, menuCursorColor, menuGuideColor)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TitleParam, fadeInTime, tapTime, zoomTime, zoomEndDistance, zoomEndViewAngle, zoomWidenStartRate, flashTime, diveTime, leaveTime, codeHeight, codeLeft, codeTopY, codeBottomY, codeSpacing, codeLineDelay, codeTypeSpeed, codeRefreshTime, logoWidth, logoHeight, logoY, logoGlitchScale, logoShake, glitchInterval, glitchTime, glitchWidth, glitchHeight, pressHeight, pressY, cursorBlinkTime, floatDigitHeight, diveDigitHeight, diveHeroSize, diveHeroStartScale, diveHeroEndScale, diveHeroSwaySpeed, diveHeroSwayAngle, cameraViewAngle, cameraNear, cameraFar, exposureScale, lightBrightness, touchSize, codeColor, alertColor, pressColor, menu)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SettingsMenuParam, headerHeight, headerY, labelHeight, labelX, valueHeight, valueX, itemTopY, itemSpacing, cursorX, cursorWidth, cursorHeight, guideHeight, guideY, dimColor, headerColor, selectedColor, unselectedColor, valueColor, cursorColor, guideColor)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GimmickParam, dashPad, electricFence, laserWall, knockback, giantFirewall, breach)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam, hud, speedMeter, tutorialHud, pauseMenu, hitMarker, defeatFlash, defeatBurst, levelUpFlash, lockOn, speedLines)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(EffectParam::SpeedFlame, startLevel, fullLevel, followRate)
@@ -601,7 +603,7 @@ namespace
 		ReadFile("Assets/param/spawn.json", out.spawn);
 		ReadFile("Assets/param/stage.json", out.stage);
 		ReadFile("Assets/param/effect.json", out.effect);
-		// sound.json・title.json・text.json はここでは読まない。タイトルが Start で先に読む（LoadForTitle）。ここは裏のスレッドで動くので、
+		// sound.json・title.json・text.json・settings_menu.json はここでは読まない。タイトルが Start で先に読む（LoadForTitle）。ここは裏のスレッドで動くので、
 		// 同じ値をタイトルが使っている間に書き換えないようにするため
 		ReadFile("Assets/param/gimmick.json", out.gimmick);
 		ReadFile("Assets/param/game.json", out.game);
@@ -642,12 +644,19 @@ namespace
 		ReadFile("Assets/param/sound.json", out.sound);
 		ReadFile("Assets/param/title.json", out.title);
 		ReadFile("Assets/param/text.json", out.text);
+		ReadFile("Assets/param/settings_menu.json", out.settingsMenu);
 
 		// 視野角を広げる進みは (rate - start) / (1 - start) で出すので、1 以上だと 0 やマイナスで割る
 		const float widenStart = out.title.zoomWidenStartRate;
 		if (widenStart < 0.0f || widenStart >= 1.0f)
 		{
 			throw std::runtime_error("Assets/param/title.json\nzoomWidenStartRate must be 0 <= x < 1");
+		}
+		// 設定の文字を出す進みも (rate - start) / (1 - start) で出すので、同じく 1 以上だと 0 やマイナスで割る
+		const float showStart = out.title.menu.settingsShowRate;
+		if (showStart < 0.0f || showStart >= 1.0f)
+		{
+			throw std::runtime_error("Assets/param/title.json\nsettingsShowRate must be 0 <= x < 1");
 		}
 	}
 }

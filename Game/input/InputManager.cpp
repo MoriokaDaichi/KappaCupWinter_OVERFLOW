@@ -1,6 +1,8 @@
 ﻿#include "stdafx.h"
 #include "input/InputManager.h"
 
+#include "settings/GameSettings.h"
+
 namespace
 {
     /** EnInputAction の順番に、対応するパッドのボタンを並べる */
@@ -13,7 +15,9 @@ namespace
         enButtonRB3,    // ShoulderSwap
         enButtonUp,     // MenuUp
         enButtonDown,   // MenuDown
-        enButtonB       // Cancel
+        enButtonB,      // Cancel
+        enButtonLeft,   // MenuLeft
+        enButtonRight   // MenuRight
     };
 
     static_assert(ARRAYSIZE(ACTION_TO_BUTTON) == static_cast<size_t>(EnInputAction::Num),
@@ -87,7 +91,7 @@ Vector2 InputManager::GetMove() const
     {
         return Vector2::Zero;
     }
-    return Vector2(g_pad[0]->GetLStickXF(), g_pad[0]->GetLStickYF());
+    return ApplyDeadZone(Vector2(g_pad[0]->GetLStickXF(), g_pad[0]->GetLStickYF()));
 }
 
 Vector2 InputManager::GetCamera() const
@@ -96,7 +100,7 @@ Vector2 InputManager::GetCamera() const
     {
         return Vector2::Zero;
     }
-    return Vector2(g_pad[0]->GetRStickXF(), g_pad[0]->GetRStickYF());
+    return ApplyDeadZone(Vector2(g_pad[0]->GetRStickXF(), g_pad[0]->GetRStickYF()));
 }
 
 void InputManager::SetEnable(const bool enable)
@@ -108,6 +112,20 @@ InputManager& InputManager::GetInstance()
 {
     static InputManager instance;
     return instance;
+}
+
+Vector2 InputManager::ApplyDeadZone(const Vector2& stick)
+{
+    // 長さを比べるだけなので、2 乗どうしで比べる。キーボード（WASD・矢印）は斜めでも長さ約 0.7 なので消えない
+    const float deadZone = nsSettings::GetDeadZone();
+    // Vector2 には LengthSq がないので、2 乗の和を自分で出す
+    const float lengthSq = stick.x * stick.x + stick.y * stick.y;
+    if (lengthSq < deadZone * deadZone)
+    {
+        return Vector2::Zero;
+    }
+    // デッドゾーンの外はそのまま返す（エンジンの 24% と同じ形。端から 0 に伸ばし直すと、今の操作の手触りが変わるため）
+    return stick;
 }
 
 int InputManager::ToIndex(const EnInputAction a)

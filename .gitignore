@@ -58,3 +58,6 @@ enc_temp_folder/
 
 # Unity のステージエディタ（手元だけで使う。Git に入れない）
 /StageEditor/
+
+# 遊ぶ人の設定（設定画面で保存する。exe を動かすフォルダにできる）
+/Game/settings.json

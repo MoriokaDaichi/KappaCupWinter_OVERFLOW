@@ -185,6 +185,7 @@ void Game::SetPaused(const bool isPaused)
 		StopLoopSounds();
 		nsSound::Play(EnSound::PauseOpen);
 		m_pauseMenu.Open();
+		m_isSettingsOpen = false;
 		return;
 	}
 
@@ -204,8 +205,22 @@ void Game::Begin()
 
 void Game::UpdatePause()
 {
+	// 設定画面を開いている間は、そちらだけを動かす。閉じたらポーズのメニューへ戻る（「設定」を選んだまま）
+	if (m_isSettingsOpen)
+	{
+		if (m_settingsMenu.Update(InputManager::GetInstance()))
+		{
+			m_isSettingsOpen = false;
+		}
+		return;
+	}
+
 	switch (m_pauseMenu.Update(InputManager::GetInstance()))
 	{
+	case PauseMenu::Choice::Settings:
+		m_settingsMenu.Open();
+		m_isSettingsOpen = true;
+		break;
 	case PauseMenu::Choice::Resume:
 		SetPaused(false);
 		break;
@@ -460,11 +475,12 @@ void Game::BuildLoadTasks()
 			return true;
 		});
 
-	// ポーズのメニューと、黒くする係（黒から戻すのは Begin）
+	// ポーズのメニューと設定画面と、黒くする係（黒から戻すのは Begin）
 	m_loadTasks.push_back([this]()
 		{
 			LoadTimer timer("Hud::PauseMenu");
 			m_pauseMenu.Init();
+			m_settingsMenu.Init();
 			m_fade = FindGO<Fade>(Fade::NAME);
 			return true;
 		});
@@ -537,7 +553,12 @@ void Game::Render(RenderContext& rc)
 	m_firewallBreach.Draw();
 
 	// メニューは HUD の上に重ねるので、最後に描く
-	if (m_isPaused)
+	if (m_isPaused && m_isSettingsOpen)
+	{
+		// 設定画面は画面いっぱいに、後ろを暗くして出す
+		m_settingsMenu.Draw(rc, Vector2::Zero, 1.0f, 1.0f, true);
+	}
+	else if (m_isPaused)
 	{
 		m_pauseMenu.Draw(rc);
 	}

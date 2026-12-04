@@ -890,9 +890,65 @@ struct TextParam
 	float glowAlpha = 0.0f;		///< にじみの色の濃さ（文字の色に掛ける）
 };
 
+/**
+ * 設定画面の見た目の値（settings_menu.json）。タイトルでも使うので、title.json と同じくメインのスレッドで先に読む（LoadForTitle）
+ * 位置と大きさは 1920×1080 の画面（中央が 0,0）で決め、タイトルの端末の画面に出すときは、まとめて縮める
+ */
+struct SettingsMenuParam
+{
+	float headerHeight = 0.0f;		///< 「SETTINGS」の文字の高さ
+	float headerY = 0.0f;			///< 「SETTINGS」の位置
+	float labelHeight = 0.0f;		///< 項目の名前の文字の高さ
+	float labelX = 0.0f;			///< 項目の名前の左端
+	float valueHeight = 0.0f;		///< 値の文字の高さ
+	float valueX = 0.0f;			///< 値の真ん中
+	float itemTopY = 0.0f;			///< いちばん上の項目の位置
+	float itemSpacing = 0.0f;		///< 項目の間隔
+	float cursorX = 0.0f;			///< 選んでいる項目の下に敷く帯の真ん中
+	float cursorWidth = 0.0f;		///< 帯の幅
+	float cursorHeight = 0.0f;		///< 帯の高さ
+	float guideHeight = 0.0f;		///< 操作の案内の文字の高さ
+	float guideY = 0.0f;			///< 操作の案内の位置
+	Vector4 dimColor;				///< 後ろの画面を暗くする色（ポーズから開いたときだけ）
+	Vector4 headerColor;			///< 「SETTINGS」のシアン
+	Vector4 selectedColor;			///< 選んでいる項目の白
+	Vector4 unselectedColor;		///< 選んでいない項目の灰色
+	Vector4 valueColor;				///< 値のシアン
+	Vector4 cursorColor;			///< 帯の上下の線のシアン
+	Vector4 guideColor;				///< 操作の案内の灰色
+};
+
 /** タイトルの値（title.json）。タイトルは裏で Load が動いている間に出るので、sound.json と同じくメインのスレッドで先に読む（LoadTitle） */
 struct TitleParam
 {
+	/** ロゴの画面からメニューへのスワイプ・メニュー・設定へ寄る値（title.json の menu。マクロに書ける数の上限 64 を超えないように分けた） */
+	struct Menu
+	{
+		float swipeTime = 0.0f;		///< 上へスワイプ（ロゴの画面 → メニューの画面）の秒数。親指のアニメーション title_swipe.tka で、画面から離すくらいまで
+		float swipeSwitchRate = 0.0f;		///< スワイプの進み（0〜1）のどこで、画面の中身を入れ替えるか（親指が画面の真ん中あたりを滑る所）
+		float swipeBackTime = 0.0f;		///< 下へスワイプ（メニュー → ロゴの画面）の秒数（title_swipe_back.tka。先に親指を上へ運ぶので長い）
+		float swipeBackSwitchRate = 0.0f;		///< 下へのスワイプの、中身を入れ替える進み
+		float swipeTouchHeight = 0.0f;		///< 親指の先の骨が、画面の表からこれより低ければ「当たっている」とみなす（cm。光の跡を出す）
+		float swipeTrailSize = 0.0f;		///< 光の跡の点の板の大きさ（ピクセル）
+		float swipeTrailInterval = 0.0f;		///< 光の跡の点を置く間隔（秒）
+		float swipeTrailLifeTime = 0.0f;		///< 光の跡の点が消えるまでの秒数
+		float swipeSlide = 0.0f;		///< 入れ替わるときに、画面の中身を縦にずらす量（ピクセル。大きいと端末の外にはみ出す）
+		float menuItemHeight = 0.0f;		///< メニュー（ゲームスタート・設定）の文字の高さ
+		float menuItemTopY = 0.0f;		///< メニューのいちばん上の項目の位置（端末の画面の中心から）
+		float menuItemSpacing = 0.0f;		///< メニューの項目の間隔
+		float menuCursorWidth = 0.0f;		///< 選んでいる項目の下に敷く帯の幅
+		float menuCursorHeight = 0.0f;		///< 選んでいる項目の下に敷く帯の高さ
+		float menuGuideHeight = 0.0f;		///< 「[A] 決定　[B] 戻る」の文字の高さ
+		float menuGuideY = 0.0f;		///< 「[A] 決定　[B] 戻る」の位置
+		float settingsZoomTime = 0.0f;		///< 設定を開くとき、端末へ寄りきるまでの秒数（閉じるときも同じ）
+		float settingsPanelHeight = 0.0f;		///< 設定を開いたときの、端末の画面が映る高さ（ピクセル）。この高さになる所までカメラを寄せる
+		float settingsShowRate = 0.0f;		///< 寄る進み（0〜1）のどこから設定の文字を出し始めるか。0 以上 1 未満（寄っている途中の小さい文字を見せないため）
+		Vector4 menuSelectedColor;		///< メニューの選んでいる項目の白
+		Vector4 menuUnselectedColor;		///< メニューの選んでいない項目の灰色
+		Vector4 menuCursorColor;		///< メニューの帯の上下の線のシアン
+		Vector4 menuGuideColor;		///< メニューの操作の案内の灰色
+	};
+
 	float fadeInTime = 0.0f;		///< 出るときに黒から戻す秒数
 	float tapTime = 0.0f;		///< 親指で押す秒数
 	float zoomTime = 0.0f;		///< ズームしていく秒数
@@ -938,6 +994,7 @@ struct TitleParam
 	Vector4 codeColor;		///< コードの緑
 	Vector4 alertColor;		///< 「BUFFER OVERFLOW DETECTED」のマゼンタ
 	Vector4 pressColor;		///< 「> PRESS ANY BUTTON_」のシアン
+	Menu menu;		///< スワイプ・メニュー・設定へ寄る値
 };
 
 /** ステージの光の値（stage_light.json） */
@@ -976,13 +1033,14 @@ struct GameParam
 	StageLightParam stageLight;
 	TextParam text;					///< タイトルでも使う（LoadForTitle で読む）
 	TitleParam title;				///< LoadForTitle で読む
+	SettingsMenuParam settingsMenu;	///< LoadForTitle で読む（タイトルとポーズの両方の設定画面で使う）
 };
 
 namespace nsGameParam
 {
 	/** タイトルで使う JSON（sound・title・text）以外を読む。ファイルやキーが足りなければ、どこが足りないかを表示してゲームを止める（裏のスレッドから呼ばれる） */
 	void Load();
-	/** タイトルで使う JSON（sound・title・text）だけを読む。タイトルを出す前に、メインのスレッドで呼ぶ。足りなければ Load と同じく止める */
+	/** タイトルで使う JSON（sound・title・text・settings_menu）だけを読む。タイトルを出す前に、メインのスレッドで呼ぶ。足りなければ Load と同じく止める */
 	void LoadForTitle();
 	/** 読み直す（開発中の調整用）。失敗したら表示して、前の値のまま続ける */
 	void Reload();

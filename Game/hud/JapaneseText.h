@@ -26,8 +26,8 @@ public:
 	void SetVisibleCount(const int count);
 	/** 色。にじみも同じ色で、少し薄く出す */
 	void SetColor(const Vector4& color) { m_text.SetColor(color); }
-	/** 位置（画面の中央を 0,0 とし、上がプラス）。高さは文字の真ん中 */
-	void SetPosition(const Vector2& position) { m_text.SetPosition(position); }
+	/** 位置（画面の中央を 0,0 とし、上がプラス）。高さは文字の真ん中。scale で大きさを変える（タイトルの端末の画面の中に描くとき） */
+	void SetPosition(const Vector2& position, const float scale = 1.0f) { m_text.SetPosition(position, scale); }
 	/** 描く予約をする（毎フレーム呼ぶ。rc は使わないが、ほかの描くものと呼び方をそろえている） */
 	void Draw(RenderContext& rc) { m_text.Draw(); }
 

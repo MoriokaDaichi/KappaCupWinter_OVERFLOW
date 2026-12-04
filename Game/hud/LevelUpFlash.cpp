@@ -3,6 +3,7 @@
 
 #include "actor/BattleCharacter.h"
 #include "sound/GameSound.h"
+#include "settings/GameSettings.h"
 
 void LevelUpFlash::Init(const BattleCharacter* player)
 {
@@ -45,7 +46,7 @@ void LevelUpFlash::Update()
 	if (m_flashTimer > 0.0f)
 	{
 		m_flashTimer = max(m_flashTimer - dt, 0.0f);
-		m_flash.SetMulColor(Vector4(m_hudParam.levelUpFlash.flashColor.x, m_hudParam.levelUpFlash.flashColor.y, m_hudParam.levelUpFlash.flashColor.z, m_flashTimer / m_hudParam.levelUpFlash.flashTime * m_hudParam.levelUpFlash.flashAlpha));
+		m_flash.SetMulColor(Vector4(m_hudParam.levelUpFlash.flashColor.x, m_hudParam.levelUpFlash.flashColor.y, m_hudParam.levelUpFlash.flashColor.z, m_flashTimer / m_hudParam.levelUpFlash.flashTime * m_hudParam.levelUpFlash.flashAlpha * nsSettings::GetEffectRate()));
 		m_flash.Update();
 	}
 	m_downTimer = max(m_downTimer - dt, 0.0f);
@@ -60,7 +61,10 @@ void LevelUpFlash::Draw(RenderContext& rc)
 	if (m_downTimer > 0.0f)
 	{
 		// value: にじみの残り（1 から 0）
-		m_downEdge.Update(Vector2::Zero, m_hudParam.levelUpFlash.downColor, m_downTimer / m_hudParam.levelUpFlash.downTime);
+		// 設定画面の「画面演出の強さ」で、にじみの濃さ（色の a）を弱める
+		const Vector4& downColor = m_hudParam.levelUpFlash.downColor;
+		const Vector4 color(downColor.x, downColor.y, downColor.z, downColor.w * nsSettings::GetEffectRate());
+		m_downEdge.Update(Vector2::Zero, color, m_downTimer / m_hudParam.levelUpFlash.downTime);
 		m_downEdge.Draw();
 	}
 }

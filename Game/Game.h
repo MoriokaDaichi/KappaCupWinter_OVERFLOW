@@ -11,6 +11,7 @@
 #include "effect/SpeedAura.h"
 #include "hud/SpeedLines.h"
 #include "hud/PauseMenu.h"
+#include "hud/SettingsMenu.h"
 #include "hud/LockOnHud.h"
 #include "stage/Stage.h"
 #include "stage/Checkpoint.h"
@@ -99,8 +100,10 @@ private:
 	GiantFirewall m_giantFirewall;		///< ゴール地点の巨大FW用
 	FirewallBreach m_firewallBreach;	///< 巨大ファイアウォールの突破の演出（横からのカメラ・GOAL / ACCESS DENIED）
 	PauseMenu m_pauseMenu;				///< ポーズのメニュー
+	SettingsMenu m_settingsMenu;		///< ポーズから開く設定画面
 	Fade* m_fade = nullptr;				///< 画面を黒くする係（main が作ったものを借りる）
 	bool m_isPaused = false;			///< ポーズ中か
+	bool m_isSettingsOpen = false;		///< ポーズ中に設定画面を開いているか
 	bool m_isInputRestorePending = false;	///< ポーズを閉じた次のフレームで、プレイヤーへの入力を戻すか（閉じた A でジャンプしないように）
 	int m_leaveTo = LEAVE_NONE;			///< 抜けて移る先（LEAVE_ の値）
 	std::array<float, BGM_LAYER_NUM> m_bgmLayerRates = { 1.0f, 0.0f, 0.0f };	///< BGM の層ごとの音量の割合（Lv1・Lv3・全部の順。最初は Lv1 だけ）

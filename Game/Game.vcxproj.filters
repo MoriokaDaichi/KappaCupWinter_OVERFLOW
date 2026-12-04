@@ -64,6 +64,9 @@
     <Filter Include="hud">
       <UniqueIdentifier>{5e7d2c41-8a3b-4f6e-9d12-3c4b7a8e6f20}</UniqueIdentifier>
     </Filter>
+    <Filter Include="settings">
+      <UniqueIdentifier>{9b3f6d28-1c7e-4a5d-8e2b-6f0a4c9d1e73}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp" />
@@ -221,6 +224,15 @@
     </ClCompile>
     <ClCompile Include="hud\PauseMenu.cpp">
       <Filter>hud</Filter>
+    </ClCompile>
+    <ClCompile Include="hud\SettingsMenu.cpp">
+      <Filter>hud</Filter>
+    </ClCompile>
+    <ClCompile Include="settings\GameSettings.cpp">
+      <Filter>settings</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\TitleArms.cpp">
+      <Filter>scene</Filter>
     </ClCompile>
     <ClCompile Include="scene\Fade.cpp">
       <Filter>scene</Filter>
@@ -480,6 +492,15 @@
     </ClInclude>
     <ClInclude Include="hud\PauseMenu.h">
       <Filter>hud</Filter>
+    </ClInclude>
+    <ClInclude Include="hud\SettingsMenu.h">
+      <Filter>hud</Filter>
+    </ClInclude>
+    <ClInclude Include="settings\GameSettings.h">
+      <Filter>settings</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\TitleArms.h">
+      <Filter>scene</Filter>
     </ClInclude>
     <ClInclude Include="scene\Fade.h">
       <Filter>scene</Filter>

@@ -18,6 +18,7 @@ cbuffer ModelCb : register(b0)
 };
 
 Texture2D<float4> g_albedo : register(t0);	// 色のテクスチャ（主人公と同じ body_diffuse）
+StructuredBuffer<float4x4> g_boneMatrix : register(t3);	// ボーン行列（エンジンが t3 に入れる。ワールド行列まで掛けてある）
 sampler g_sampler : register(s0);
 
 struct VSInput
@@ -39,14 +40,39 @@ struct PSInput
 	float2 uv : TEXCOORD0;
 };
 
-PSInput VSMain(VSInput In)
+/** world で頂点をワールドへ移して、画面の位置と法線を出す */
+PSInput VSCore(VSInput In, float4x4 world)
 {
 	PSInput Out;
-	Out.pos = mul(mProj, mul(mView, mul(mWorld, In.pos)));
-	Out.worldNormal = mul((float3x3)mWorld, In.normal);
+	Out.pos = mul(mProj, mul(mView, mul(world, In.pos)));
+	Out.worldNormal = mul((float3x3)world, In.normal);
 	Out.viewNormal = mul((float3x3)mView, Out.worldNormal);
 	Out.uv = In.uv;
 	return Out;
+}
+
+/** 骨のない頂点 */
+PSInput VSMain(VSInput In)
+{
+	return VSCore(In, mWorld);
+}
+
+/**
+ * 骨のある頂点（タイトルの腕はこちら）。4 本までの骨の行列を、重みで混ぜた行列で動かす（エンジンの ModelVSCommon.h の CalcSkinMatrix と同じ）
+ * 4 本目の重みは「1 から 3 本の重みの合計を引いた残り」にする（エンジンと同じ。重みの合計が必ず 1 になる）
+ */
+PSInput VSMainSkin(VSInput In)
+{
+	float4x4 skin = 0;
+	float w = 0.0f;
+	[unroll]
+	for (int i = 0; i < 3; i++)
+	{
+		skin += g_boneMatrix[In.indices[i]] * In.weights[i];
+		w += In.weights[i];
+	}
+	skin += g_boneMatrix[In.indices[3]] * (1.0f - w);
+	return VSCore(In, skin);
 }
 
 float4 PSMain(PSInput In) : SV_Target0
