@@ -28,6 +28,15 @@ public:
 	 * aimOrigin は狙いの始点（カメラの位置。マルチロックオンの距離と壁の判定で使う）
 	 */
 	void Update(const bool isShootPress, const int level, const Vector3& chest, const Quaternion& rotation, const Vector3& aimOrigin);
+	/**
+	 * 銃口の位置を、胸から見た体の向きの中の位置で渡す（手に持った銃のモデルの銃口。BattleCharacter が毎フレーム渡す）。
+	 * 渡さなければ、gun.json の muzzleRight・muzzleForward で胸から出す
+	 */
+	void SetMuzzleOffset(const Vector3& offset)
+	{
+		m_muzzleOffset = offset;
+		m_hasMuzzleOffset = true;
+	}
 	/** 構えているか（撃っている間と、やめてから aimHoldTime 秒の間） */
 	bool IsAiming() const { return m_aimTimer > 0.0f; }
 	/** 今の Lv でロックする四角の、幅と高さの半分（ピクセル。HUD で同じ大きさの四角を出すため） */
@@ -42,7 +51,7 @@ private:
 	void Shoot(const Vector3& muzzle, const GunParam::Level& levelParam);
 	/** 画面の中央の先にある、狙う点を返す */
 	Vector3 CalcAimPoint() const;
-	/** 銃口の位置を返す（胸から体の右前へずらした点）。壁に埋まるときは胸を返す */
+	/** 銃口の位置を返す（SetMuzzleOffset で渡された位置か、胸から体の右前へずらした点）。壁に埋まるときは胸を返す */
 	Vector3 CalcMuzzle(const Vector3& chest, const Quaternion& rotation) const;
 	/** ロックした敵の数に分裂する弾を 1 発撃つ */
 	void FireAtLocked(const Vector3& muzzle, const GunParam::Level& levelParam);
@@ -57,6 +66,8 @@ private:
 	float m_aimTimer = 0.0f;								///< 構えをやめるまでの残り時間（秒）
 	MultiLocker m_multiLocker;								///< 画面の中央の四角に入った敵をロックする
 	Vector2 m_lockBoxHalfSize = Vector2::Zero;				///< 今の Lv でロックする四角の、幅と高さの半分（ピクセル）
+	Vector3 m_muzzleOffset = Vector3::Zero;					///< 胸から見た銃口の位置（体の向きの中。SetMuzzleOffset で受け取る）
+	bool m_hasMuzzleOffset = false;							///< m_muzzleOffset を受け取ったか
 
 	static constexpr float AIM_MIN_DISTANCE = 1.0f;			///< 狙う点が手元からこれより近いと、向きを出せない
 	static constexpr float AIM_MIN_DISTANCE_SQ = AIM_MIN_DISTANCE * AIM_MIN_DISTANCE;		///< AIM_MIN_DISTANCEを2乗した値（LengthSq と比べるため）

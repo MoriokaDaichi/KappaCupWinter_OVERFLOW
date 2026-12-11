@@ -84,12 +84,14 @@ Vector3 Gun::CalcAimPoint() const
 
 Vector3 Gun::CalcMuzzle(const Vector3& chest, const Quaternion& rotation) const
 {
-	Vector3 right = Vector3::Right;
-	rotation.Apply(right);
-	Vector3 forward = Vector3::Front;
-	rotation.Apply(forward);
+	Vector3 offset(m_param.muzzleRight, 0.0f, m_param.muzzleForward);
+	if (m_hasMuzzleOffset)
+	{
+		offset = m_muzzleOffset;
+	}
+	rotation.Apply(offset);
 
-	const Vector3 muzzle = chest + right * m_param.muzzleRight + forward * m_param.muzzleForward;
+	const Vector3 muzzle = chest + offset;
 
 	// 壁にくっついていると銃口が壁の中に入る。中から飛ばしたレイは壁に当たらず弾が抜けるので、胸から出す
 	if (nsCollision::RayCast(chest, muzzle).isHit)

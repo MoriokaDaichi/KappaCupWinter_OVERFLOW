@@ -41,7 +41,7 @@ cbuffer ModelCb : register(b0)
 // GiantFirewall の Constant と同じ並び
 cbuffer FirewallCb : register(b1)
 {
-	float4 g_center;		// 壁の中心
+	float4 g_center;		// 壁の中心（w は文字の高さを測る床の高さ）
 	float4 g_halfSize;		// 壁の大きさの半分
 	float3 g_cameraPos;		// カメラの位置
 	float g_time;			// 経過時間（秒）
@@ -129,7 +129,7 @@ float4 PSMain(PSInput In) : SV_Target0
 	// 文字（正面だけ）
 	if (normal.z > normal.x)
 	{
-		const float floorHeight = g_center.y - g_halfSize.y;
+		const float floorHeight = g_center.w;
 		// 画像は変換のときに上下を反転している（-vflip）ので、上ほど v を大きくして読めるようにする
 		const float2 uv = float2(
 			(In.worldPos.x - g_center.x) / TEXT_WIDTH + 0.5f,

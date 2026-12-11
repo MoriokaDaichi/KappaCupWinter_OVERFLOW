@@ -2,6 +2,7 @@
 #include "actor/Character.h"
 #include "actor/CharacterCommand.h"
 #include "actor/CharacterAnimation.h"
+#include "actor/AimPose.h"
 #include "actor/HandBones.h"
 #include "actor/CharacterOutline.h"
 #include "actor/characterState/BattleCharacterState.h"
@@ -185,8 +186,12 @@ private:
 	void UpdateCooldown();
 	/** 体の見た目の傾きを、State が決めた目標へ少しずつ近づける（目標を出さなかったらまっすぐに戻る） */
 	void UpdateModelTilt();
+	/** 銃を構えているか（撃っている間と、やめてから少しの間。敵は狙っている間） */
+	bool IsAiming() const;
 	/** 構えている間、体をカメラの前向きに向ける */
 	void FaceAimDirection();
+	/** 上半身の構えの重みを進める。構えるのは、銃を構えていて、手が空いている状態（スイング・しびれ・突撃では構えない）のとき */
+	void UpdateAimPose();
 	/** 今の状態に合わせて、上乗せの速さを増やす・減らす（壁走りで増え、地上で減る） */
 	void UpdateSpeedBonus();
 	/** 設定の abilities に name があるか */
@@ -230,6 +235,7 @@ private:
 	std::unique_ptr<EnemyGun> m_enemyGun;										///< 敵の銃（abilities に "EnemyGun" があるときだけ作る）
 	GOHandle<Anchor> m_bodyAnchor;												///< 体に付けたアンカー（abilities に "Anchor" があるときだけ作る。別の GameObject なので GOHandle）
 	std::unique_ptr<CharacterAnimation> m_animation;							///< アニメーション（設定に animation があるときだけ作る）
+	std::unique_ptr<AimPose> m_aimPose;											///< 撃っている間の上半身の構え（設定に animation があるときだけ作る）
 	std::unique_ptr<HandBones> m_handBones;										///< 手の骨（設定に hands があるときだけ作る）
 	std::unique_ptr<GunModel> m_gunModel;										///< 手に持つ銃の見た目（銃と手の骨の両方があるときだけ作る）
 	std::unique_ptr<TurretModel> m_turretModel;									///< 砲身の見た目（設定に turret があるときだけ作る）

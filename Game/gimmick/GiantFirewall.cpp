@@ -20,7 +20,7 @@ void GiantFirewall::Init(BattleCharacter* player)
 	InitBody();
 
 	// ライトに関係なく光らせるので、専用のシェーダーでフォワード描画する
-	m_constant.center.Set(position.x, position.y, position.z, 0.0f);
+	m_constant.center.Set(position.x, position.y, position.z, m_gimmickParam.giantFirewall.textFloorY);
 	m_constant.halfSize.Set(size.x * 0.5f, size.y * 0.5f, size.z * 0.5f, 0.0f);
 	m_textTexture.InitFromDDSFile(L"Assets/modelData/stage/giant_firewall_text.DDS");
 

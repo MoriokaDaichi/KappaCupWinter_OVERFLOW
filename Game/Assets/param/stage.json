@@ -1,6 +1,6 @@
 {
   "playerStart": [ 0.0, 100.0, 0.0 ],
-  "giantFirewall": { "position": [ 0.0, 4650.0, 291300.0 ], "size": [ 4900.0, 6500.0, 200.0 ] },
+  "giantFirewall": { "position": [ 0.0, 3400.0, 291300.0 ], "size": [ 40000.0, 44000.0, 200.0 ] },
   "sections": [
     {
       "name": "①起動",

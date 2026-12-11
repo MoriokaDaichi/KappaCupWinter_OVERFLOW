@@ -226,6 +226,7 @@
     <ClCompile Include="actor\BattleCharacter.cpp" />
     <ClCompile Include="actor\EnemySpawner.cpp" />
     <ClCompile Include="actor\CharacterAnimation.cpp" />
+    <ClCompile Include="actor\AimPose.cpp" />
     <ClCompile Include="actor\HandBones.cpp" />
     <ClCompile Include="actor\CharacterOutline.cpp" />
     <ClCompile Include="actor\characterState\TransitionTable.cpp" />
@@ -312,6 +313,7 @@
     <ClInclude Include="actor\BattleCharacter.h" />
     <ClInclude Include="actor\EnemySpawner.h" />
     <ClInclude Include="actor\CharacterAnimation.h" />
+    <ClInclude Include="actor\AimPose.h" />
     <ClInclude Include="actor\HandBones.h" />
     <ClInclude Include="actor\CharacterOutline.h" />
     <ClInclude Include="actor\characterState\BattleCharacterState.h" />

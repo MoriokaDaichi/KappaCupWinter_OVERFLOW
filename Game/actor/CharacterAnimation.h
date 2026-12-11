@@ -15,13 +15,14 @@ enum class EnCharacterAnim : int {
     Land,     ///< 止まって着地したとき（1回だけ流し、終わったら Idle。Falling To Landing の足がついてから後ろ）
     Swing,    ///< スイング
     Stun,     ///< しびれる（腕を広げて反り返り、小刻みに震える。繰り返す）
+    Charge,   ///< 突撃（こぶしを頭の上へ突き上げ、腕と脚を後ろへ流す。体を寝かせると、こぶしが先頭になる。繰り返す）
     Num       ///< 個数（配列の大きさに使う）
 };
 
 /** EnCharacterAnim の名前（JSON の animation.clips の anim に書く名前）。enum と同じ順番に並べる */
 constexpr const char* ANIM_NAMES[] =
 {
-    "Idle", "Run", "JumpUp", "Fall", "FallFast", "Land", "Swing", "Stun"
+    "Idle", "Run", "JumpUp", "Fall", "FallFast", "Land", "Swing", "Stun", "Charge"
 };
 
 static_assert(ARRAYSIZE(ANIM_NAMES) == static_cast<int>(EnCharacterAnim::Num),

@@ -90,11 +90,29 @@ struct CharacterParam
 		/** 1 つのアニメーション */
 		struct Clip
 		{
-			std::string anim;				///< どのアニメーションか（"Idle"・"Run"・"JumpUp"・"Fall"・"FallFast"・"Land"・"Swing"。全部 1 回ずつ書く）
+			std::string anim;				///< どのアニメーションか（CharacterAnimation.h の ANIM_NAMES の名前。全部 1 回ずつ書く）
 			std::string file;				///< tka のファイル名
 			bool loop = false;				///< 繰り返すか
 		};
+		/** 撃っている間、上半身だけ重ねる構えの姿勢（actor/AimPose） */
+		struct AimPose
+		{
+			std::string file;				///< 構えの tka のファイル名（この中の 1 つの時刻の姿勢だけを使う）
+			float time = 0.0f;				///< tka の中の、どの時刻の姿勢を使うか（秒）
+			std::string rootBone;			///< 上半身のいちばん根元の骨の名前（この骨と、その先の骨を全部構えにする）
+			float blendInTime = 0.0f;		///< 撃ち始めてから、構えに変わりきるまでの時間（秒）
+			float blendOutTime = 0.0f;		///< 構えをやめてから、元の動きに戻りきるまでの時間（秒）
+			/** 上や下を狙ったときに、上半身を傾ける骨 1 本分 */
+			struct PitchBone
+			{
+				std::string bone;			///< 骨の名前（rootBone か、その先の骨）
+				float rate = 0.0f;			///< 傾ける角度のうち、この骨が受け持つ割合（全部の骨で足して 1 にする）
+			};
+			std::vector<PitchBone> pitchBones;	///< 上下に狙ったときに傾ける骨（背骨に分けて受け持たせると、自然に曲がる）
+			float maxPitch = 0.0f;			///< 上半身を上下に傾ける角度の上限（度）
+		};
 		std::vector<Clip> clips;				///< アニメーションの一覧
+		AimPose aimPose;						///< 撃っている間の上半身の構え
 		float fastFallSpeed = 0.0f;			///< 落ちる速さがこれを超えたら、手足をばたつかせる落下アニメーションにする（重力の maxFallSpeed より小さくする）
 		float landMinSpeed = 0.0f;			///< 着地したときの落ちる速さがこれを超えたら、着地のアニメーションを流す（小さな段差では流さない）
 		float interpolateTime = 0.0f;		///< アニメーションを切り替えるときに、前のものとなめらかにつなぐ時間（秒）
@@ -660,6 +678,7 @@ struct GimmickParam
 		float bounceBackSpeed = 0.0f;		///< 弾き返すときの、後ろ向きの速さ
 		float bounceUpSpeed = 0.0f;		///< 弾き返すときの、上向きの速さ（空中に浮かせて、走る処理に上書きされないようにする）
 		float breakEffectScale = 0.0f;		///< 突破のエフェクトの大きさ（敵の撃破は effect.json の defeatScale = 120。その 5 倍）
+		float textFloorY = 0.0f;			///< 壁の文字の高さを測る、床の上面の高さ（壁は床の下まで伸びているので、壁の下の端からは測れない）
 		float flashTime = 0.0f;		///< 突破したとき、画面が白から透明に戻るまでの時間（秒）
 		Vector4 breakFlashColor;		///< 突破したときの光（白）
 		Vector4 rejectFlashColor;		///< 弾き返されたときの光（マゼンタ）

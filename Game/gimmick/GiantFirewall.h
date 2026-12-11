@@ -46,7 +46,7 @@ private:
 	/** シェーダーに渡す値（giantFirewall.fx の FirewallCb と同じ並び） */
 	struct Constant
 	{
-		Vector4 center;			///< 壁の中心
+		Vector4 center;			///< 壁の中心（w は文字の高さを測る床の高さ）
 		Vector4 halfSize;		///< 壁の大きさの半分
 		Vector3 cameraPos;		///< カメラの位置
 		float time = 0.0f;		///< 経過時間（秒）

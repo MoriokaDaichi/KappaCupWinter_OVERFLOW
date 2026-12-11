@@ -93,8 +93,22 @@
       { "anim": "FallFast", "file": "Assets/animData/player/fall_long.tka", "loop": true },
       { "anim": "Land",     "file": "Assets/animData/player/land.tka",      "loop": false },
       { "anim": "Swing",    "file": "Assets/animData/player/swing.tka",     "loop": true },
-      { "anim": "Stun",     "file": "Assets/animData/player/stun.tka",      "loop": true }
+      { "anim": "Stun",     "file": "Assets/animData/player/stun.tka",      "loop": true },
+      { "anim": "Charge",   "file": "Assets/animData/player/charge.tka",    "loop": true }
     ],
+    "aimPose": {
+      "file": "Assets/animData/player/shoot.tka",
+      "time": 0.0,
+      "rootBone": "mixamorig:Spine",
+      "blendInTime": 0.08,
+      "blendOutTime": 0.2,
+      "pitchBones": [
+        { "bone": "mixamorig:Spine",  "rate": 0.3 },
+        { "bone": "mixamorig:Spine1", "rate": 0.3 },
+        { "bone": "mixamorig:Spine2", "rate": 0.4 }
+      ],
+      "maxPitch": 70.0
+    },
     "fastFallSpeed": 900.0,
     "landMinSpeed": 500.0,
     "interpolateTime": 0.2

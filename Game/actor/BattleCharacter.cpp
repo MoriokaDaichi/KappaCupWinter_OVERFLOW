@@ -64,6 +64,8 @@ bool BattleCharacter::Start()
 			// アニメーションがあるキャラ: vector ごと渡す
 			InitCharacter(modelPath, m_animation->GetClips(), body.radius, body.height, m_startPosition);
 			m_animation->SetModel(m_modelRender);
+			m_aimPose = std::make_unique<AimPose>();
+			m_aimPose->Init(m_modelRender, m_param->animation.aimPose);
 		}
 		else
 		{
@@ -469,6 +471,7 @@ void BattleCharacter::UpdateAction()
 	UpdateSpeedBonus();
 	// 銃口は体の向きから決めるので、先に体を向けてから撃つ
 	FaceAimDirection();
+	UpdateAimPose();
 	if (HasGun())
 	{
 		GetGun().Update(IsShootPress(), GetSpeedSystem().GetLevel(), GetChestPosition(), m_rotation, GetCommand().aimOrigin);
@@ -522,6 +525,15 @@ void BattleCharacter::UpdateModelTilt()
 
 void BattleCharacter::OnBodyUpdated()
 {
+	// アニメーションが進んだ直後に、上半身を構えに書き換える（手の骨を見る銃・ワイヤーより先に）。
+	// 上や下を狙うときは、銃が照準の方を向くように上半身を傾ける
+	if (m_aimPose)
+	{
+		Vector3 bodyForward = Vector3::Front;
+		GetRotation().Apply(bodyForward);
+		m_aimPose->Apply(bodyForward, GetCommand().aimDirection);
+	}
+
 	// ワイヤーの手元は両手の間。手の骨がわからないキャラは胸から出す
 	if (HasGrapple())
 	{
@@ -541,6 +553,14 @@ void BattleCharacter::OnBodyUpdated()
 		if (m_handBones->GetGrip(handMatrix, gripPosition))
 		{
 			m_gunModel->Update(handMatrix, gripPosition);
+
+			// 次のフレームに撃つ弾を、手の銃の銃口から出す。撃つのは体を動かす前で、体の向きも変わるので、
+			// ワールドの位置ではなく「胸から見た、体の向きの中の位置」で渡す
+			Vector3 offset = m_gunModel->GetMuzzlePosition() - GetChestPosition();
+			// 長さ 1 のクォータニオンの逆回転は、x・y・z の符号を反転したもの（共役）
+			const Quaternion inverseRotation(-m_rotation.x, -m_rotation.y, -m_rotation.z, m_rotation.w);
+			inverseRotation.Apply(offset);
+			GetGun().SetMuzzleOffset(offset);
 		}
 	}
 
@@ -585,16 +605,34 @@ void BattleCharacter::Render(RenderContext& rc)
 	}
 }
 
-void BattleCharacter::FaceAimDirection()
+bool BattleCharacter::IsAiming() const
 {
 	// 押した最初のフレームは、まだ Gun の構えのタイマーが入っていないので、ボタンも見る
-	const bool isAiming = IsShootPress() || (HasGun() && GetGun().IsAiming()) || IsAimPress();
-	if (!isAiming || GetCurrentState() == EnCharacterState::WallRun)
+	return IsShootPress() || (HasGun() && GetGun().IsAiming()) || IsAimPress();
+}
+
+void BattleCharacter::FaceAimDirection()
+{
+	if (!IsAiming() || GetCurrentState() == EnCharacterState::WallRun)
 	{
 		return;
 	}
 
 	FaceDirection(GetCommand().aimDirection);
+}
+
+void BattleCharacter::UpdateAimPose()
+{
+	if (!m_aimPose)
+	{
+		return;
+	}
+
+	// スイングは両手でワイヤーを持ち、しびれと突撃は体全体の動きを見せたいので、構えない
+	const EnCharacterState state = GetCurrentState();
+	const bool isHandFree = state == EnCharacterState::Idle || state == EnCharacterState::Run
+		|| state == EnCharacterState::Air || state == EnCharacterState::WallRun;
+	m_aimPose->Update(IsAiming() && isHandFree);
 }
 
 void BattleCharacter::UpdateSpeedBonus()

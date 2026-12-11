@@ -171,6 +171,9 @@
     <ClCompile Include="actor\CharacterOutline.cpp">
       <Filter>actor</Filter>
     </ClCompile>
+    <ClCompile Include="actor\AimPose.cpp">
+      <Filter>actor</Filter>
+    </ClCompile>
     <ClCompile Include="actor\HandBones.cpp">
       <Filter>actor</Filter>
     </ClCompile>
@@ -413,6 +416,9 @@
       <Filter>actor</Filter>
     </ClInclude>
     <ClInclude Include="actor\CharacterOutline.h">
+      <Filter>actor</Filter>
+    </ClInclude>
+    <ClInclude Include="actor\AimPose.h">
       <Filter>actor</Filter>
     </ClInclude>
     <ClInclude Include="actor\HandBones.h">

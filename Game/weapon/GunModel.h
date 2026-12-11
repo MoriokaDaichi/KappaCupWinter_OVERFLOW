@@ -10,7 +10,11 @@ public:
 	void Update(const Matrix& handBone, const Vector3& gripPosition);
 	/** 描く */
 	void Draw(RenderContext& rc);
+	/** 銃口の位置（最後に Update したときの、ワールドの位置） */
+	Vector3 GetMuzzlePosition() const;
 
 private:
 	ModelRender m_model;	///< 銃のモデル（原点はグリップの中央、銃口は体と同じ前向き）
+	Vector3 m_position = Vector3::Zero;				///< 最後に置いた位置（グリップ）
+	Quaternion m_rotation = Quaternion::Identity;	///< 最後に置いた向き
 };
