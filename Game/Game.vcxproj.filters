@@ -237,6 +237,9 @@
     <ClCompile Include="scene\TitleArms.cpp">
       <Filter>scene</Filter>
     </ClCompile>
+    <ClCompile Include="scene\MoviePlayer.cpp">
+      <Filter>scene</Filter>
+    </ClCompile>
     <ClCompile Include="scene\Fade.cpp">
       <Filter>scene</Filter>
     </ClCompile>
@@ -506,6 +509,9 @@
       <Filter>settings</Filter>
     </ClInclude>
     <ClInclude Include="scene\TitleArms.h">
+      <Filter>scene</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\MoviePlayer.h">
       <Filter>scene</Filter>
     </ClInclude>
     <ClInclude Include="scene\Fade.h">

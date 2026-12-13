@@ -114,7 +114,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TextParam, glowStrength, glowAlpha)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ResultParam::Screen, fadeTime, rowInterval, firstRowTime, countTime, countTickInterval, graphTime, graphDrawTime, rankTime, stampTime, stampScale, flashTime, inputTime, headerHeight, subHeight, leftX, valueRightX, headerY, subY, labelHeight, valueHeight, rowTopY, rowSpacing, graphLabelY, graphLeftX, graphY, graphHeight, rankX, rankY, rankBoxWidth, rankBoxHeight, rankLabelHeight, rankLabelY, rankLetterHeight, rankLetterY, pressHeight, pressY, blinkSpeed, gridSpeed, gridColor, headerColor, subColor, failSubColor, labelColor, valueColor, goldColor, pressColor, rankSColor, rankAColor, rankBColor, rankOtherColor)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(ResultParam::Graph, axisTextHeight, levelLabelGap, timeLabelGap, axisTextColor)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TitleParam::Menu, swipeTime, swipeSwitchRate, swipeBackTime, swipeBackSwitchRate, swipeTouchHeight, swipeTrailSize, swipeTrailInterval, swipeTrailLifeTime, swipeSlide, menuItemHeight, menuItemTopY, menuItemSpacing, menuCursorWidth, menuCursorHeight, menuGuideHeight, menuGuideY, settingsZoomTime, settingsPanelHeight, settingsShowRate, menuSelectedColor, menuUnselectedColor, menuCursorColor, menuGuideColor)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TitleParam, fadeInTime, tapTime, zoomTime, zoomEndDistance, zoomEndViewAngle, zoomWidenStartRate, flashTime, diveTime, leaveTime, codeHeight, codeLeft, codeTopY, codeBottomY, codeSpacing, codeLineDelay, codeTypeSpeed, codeRefreshTime, logoWidth, logoHeight, logoY, logoGlitchScale, logoShake, glitchInterval, glitchTime, glitchWidth, glitchHeight, pressHeight, pressY, cursorBlinkTime, floatDigitHeight, diveDigitHeight, diveHeroSize, diveHeroStartScale, diveHeroEndScale, diveHeroSwaySpeed, diveHeroSwayAngle, cameraViewAngle, cameraNear, cameraFar, exposureScale, lightBrightness, touchSize, codeColor, alertColor, pressColor, menu)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TitleParam::Opening, pullTime, skipPullTime, flashFadeTime)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(TitleParam, fadeInTime, tapTime, zoomTime, zoomEndDistance, zoomEndViewAngle, zoomWidenStartRate, flashTime, diveTime, leaveTime, codeHeight, codeLeft, codeTopY, codeBottomY, codeSpacing, codeLineDelay, codeTypeSpeed, codeRefreshTime, logoWidth, logoHeight, logoY, logoGlitchScale, logoShake, glitchInterval, glitchTime, glitchWidth, glitchHeight, pressHeight, pressY, cursorBlinkTime, floatDigitHeight, diveDigitHeight, diveHeroSize, diveHeroStartScale, diveHeroEndScale, diveHeroSwaySpeed, diveHeroSwayAngle, cameraViewAngle, cameraNear, cameraFar, exposureScale, lightBrightness, touchSize, codeColor, alertColor, pressColor, menu, opening)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SettingsMenuParam, headerHeight, headerY, labelHeight, labelX, valueHeight, valueX, itemTopY, itemSpacing, cursorX, cursorWidth, cursorHeight, guideHeight, guideY, dimColor, headerColor, selectedColor, unselectedColor, valueColor, cursorColor, guideColor)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GimmickParam, dashPad, electricFence, laserWall, knockback, giantFirewall, breach)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(HudParam, hud, speedMeter, tutorialHud, pauseMenu, hitMarker, defeatFlash, defeatBurst, levelUpFlash, lockOn, speedLines)
@@ -123,7 +124,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StageLightParam, exposureScale, lightBrightne
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(EffectParam, hitScale, defeatScale, bulletScale, hitStopTime, hitShake, speedAura, speedFlame)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SoundParam, mix, bgm, run, jump, shoot, hit, defeat, explosion, damage, firewallBreak, grappleShoot, grappleHook, swing, dashPad, fenceShock, laserHit,
 	bgmLv1, bgmLv3, titleBgm, resultBgm, levelUp, levelDown, overdriveStart, overdriveLoop, signalLost, titleDive,
-	uiCursor, uiDecide, uiCancel, pauseOpen, resultCount, resultRank, lockOn, enemyCharge, laserHum, goal)
+	uiCursor, uiDecide, uiCancel, pauseOpen, resultCount, resultRank, lockOn, enemyCharge, laserHum, goal, opening)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StageParam::Block, position, size)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StageParam::WallPad, position, size, side)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StageParam::Prop, model, position, scale, yaw)
@@ -659,6 +660,12 @@ namespace
 		if (showStart < 0.0f || showStart >= 1.0f)
 		{
 			throw std::runtime_error("Assets/param/title.json\nsettingsShowRate must be 0 <= x < 1");
+		}
+		// オープニングの引く秒数と、白から戻る秒数は、割り算の分母に使うので 0 より大きくする
+		const TitleParam::Opening& opening = out.title.opening;
+		if (opening.pullTime <= 0.0f || opening.skipPullTime <= 0.0f || opening.flashFadeTime <= 0.0f)
+		{
+			throw std::runtime_error("Assets/param/title.json\nopening: pullTime, skipPullTime, flashFadeTime must be > 0");
 		}
 	}
 }

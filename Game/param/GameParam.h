@@ -435,6 +435,7 @@ struct SoundParam
 	float enemyCharge = 0.0f;			///< 敵が狙い始めた
 	float laserHum = 0.0f;				///< レーザーの壁のうなり（いちばん近いときの音量）
 	float goal = 0.0f;					///< ゴールした
+	float opening = 0.0f;				///< タイトルのオープニング動画の音（動画とは別の WAV。効果音をまとめて 1 本にしたもの）
 };
 
 /** 敵を出す場所の値（spawn.json） */
@@ -968,6 +969,14 @@ struct TitleParam
 		Vector4 menuGuideColor;		///< メニューの操作の案内の灰色
 	};
 
+	/** 起動して最初の 1 回だけ流すオープニング（title.json の opening）。動画は Assets/movie/opening.mp4（真っ白で終わる） */
+	struct Opening
+	{
+		float pullTime = 0.0f;		///< 動画の後、端末の画面に寄りきった所から元の位置まで引く秒数（最初一気に、最後ゆっくり。Zoom の逆）
+		float skipPullTime = 0.0f;	///< ボタンで飛ばしたときの、引く秒数（短くする）
+		float flashFadeTime = 0.0f;	///< 引き始めに、真っ白な端末の画面がいつもの中身に戻るまでの秒数（動画の最後の白とつなぐ）
+	};
+
 	float fadeInTime = 0.0f;		///< 出るときに黒から戻す秒数
 	float tapTime = 0.0f;		///< 親指で押す秒数
 	float zoomTime = 0.0f;		///< ズームしていく秒数
@@ -1014,6 +1023,7 @@ struct TitleParam
 	Vector4 alertColor;		///< 「BUFFER OVERFLOW DETECTED」のマゼンタ
 	Vector4 pressColor;		///< 「> PRESS ANY BUTTON_」のシアン
 	Menu menu;		///< スワイプ・メニュー・設定へ寄る値
+	Opening opening;	///< オープニング（動画と、その後に端末から引く）の値
 };
 
 /** ステージの光の値（stage_light.json） */

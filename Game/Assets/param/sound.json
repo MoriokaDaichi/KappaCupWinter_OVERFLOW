@@ -34,6 +34,7 @@
   "enemyCharge": 0.6,
   "laserHum": 0.6,
   "goal": 1.0,
+  "opening": 1.0,
   "mix": {
     "swingMinVolumeRate": 0.3,
     "swingMinPitch": 0.85,

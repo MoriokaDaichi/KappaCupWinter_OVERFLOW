@@ -46,7 +46,8 @@ namespace
 		"Assets/sound/lock_on.wav",
 		"Assets/sound/enemy_charge.wav",
 		"Assets/sound/laser_hum.wav",
-		"Assets/sound/goal.wav"
+		"Assets/sound/goal.wav",
+		"Assets/sound/opening.wav"
 	};
 	static_assert(ARRAYSIZE(SOUND_FILES) == SOUND_NUM, "SOUND_FILES の数が EnSound と合っていません");
 
@@ -87,7 +88,8 @@ namespace
 		&SoundParam::lockOn,
 		&SoundParam::enemyCharge,
 		&SoundParam::laserHum,
-		&SoundParam::goal
+		&SoundParam::goal,
+		&SoundParam::opening
 	};
 	static_assert(ARRAYSIZE(SOUND_VOLUMES) == SOUND_NUM, "SOUND_VOLUMES の数が EnSound と合っていません");
 

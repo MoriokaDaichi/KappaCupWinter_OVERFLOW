@@ -41,6 +41,12 @@ namespace
 		Vector2(640.0f, 440.0f), Vector2(560.0f, 390.0f), Vector2(820.0f, -120.0f),
 	};
 
+	/** オープニング動画（make_opening.py で作った。1280x720・30fps・音なし。音は EnSound::Opening） */
+	const wchar_t* OPENING_MOVIE_PATH = L"Assets/movie/opening.mp4";
+
+	/** オープニングを流したか。起動して最初のタイトルだけ流し、リザルトやポーズから戻ってきたときは流さない */
+	bool s_isOpeningShown = false;
+
 	/** メニューの項目（並びは MENU_GAME_START・MENU_SETTINGS と同じ） */
 	const char* MENU_TEXTS[] = { u8"ゲームスタート", u8"設定" };
 
@@ -211,6 +217,35 @@ void TitleScene::UpdateZoomCamera()
 	MoveCamera(moveDistance, viewAngle);
 }
 
+bool TitleScene::UpdateOpeningPullCamera()
+{
+	// Zoom の逆。Zoom は「最初ゆっくり、最後に一気に」（t の 3 乗）なので、引きは「最初一気に、最後ゆっくり」にする
+	const float rate = min(m_phaseTime / m_openingPullTime, 1.0f);
+	const float easedRate = 1.0f - (1.0f - rate) * (1.0f - rate) * (1.0f - rate);
+	const float moveDistance = (GetScreenDistance() - m_param.zoomEndDistance) * (1.0f - easedRate);
+	// 視野角も Zoom の終わりの値から元へ戻す
+	const float viewAngle = Math::Lerp(easedRate, m_param.zoomEndViewAngle, m_param.cameraViewAngle);
+	MoveCamera(moveDistance, viewAngle);
+	return rate >= 1.0f;
+}
+
+void TitleScene::StartOpeningPull(const bool isSkipped)
+{
+	// 動画はもう使わないので、デコーダーとメモリを返す
+	m_movie.Close();
+	m_openingPullTime = isSkipped ? m_openingParam.skipPullTime : m_openingParam.pullTime;
+	// 飛ばしたときは音も止める（最後まで見たときは、ロゴの音の余韻を引きの間も残し、Idle で止める）
+	if (isSkipped)
+	{
+		nsSound::SetLoop(EnSound::Opening, false);
+	}
+	// 画面の中のコードは、引いている間に打ち始めるように、時間を 0 からにする
+	m_time = 0.0f;
+	ChangePhase(Phase::OpeningPull);
+	// 最初のフレームから、寄りきった所にカメラを置く（真っ白な画面が視界を埋める）
+	UpdateOpeningPullCamera();
+}
+
 bool TitleScene::UpdateSettingsZoom(const float dt)
 {
 	// 開いていれば 1 へ、閉じていれば 0 へ、時間に比例して進める（途中で閉じても、そこから引き返す）
@@ -306,7 +341,19 @@ bool TitleScene::Start()
 
 	// ゲームで使う JSON と重い tkm を、裏で読み始める
 	// タイトルのモデル（InitModels）を作り終えてから始める（tkm を 2 つのスレッドで同時に読まないため）
+	// オープニングを流している間も読み進めるので、動画の時間が読み込みの時間に使える
 	m_prefetcher.Start();
+
+	// 起動して最初の 1 回だけ、オープニング動画を流す。開けなかったら（ファイルがないなど）飛ばして Idle から
+	if (!s_isOpeningShown)
+	{
+		s_isOpeningShown = true;
+		if (m_movie.Open(OPENING_MOVIE_PATH))
+		{
+			nsSound::SetLoop(EnSound::Opening, true);
+			ChangePhase(Phase::Opening);
+		}
+	}
 
 	return true;
 }
@@ -330,6 +377,25 @@ void TitleScene::Update()
 
 	switch (m_phase)
 	{
+	case Phase::Opening:
+		m_movie.Update(dt);
+		// どのボタンでも飛ばす（押した瞬間だけ見る。引いている間の入力は使わないので、飛ばしたボタンでメニューは開かない）
+		if (input.IsTriggerAny())
+		{
+			StartOpeningPull(true);
+		}
+		else if (m_movie.IsEnd())
+		{
+			StartOpeningPull(false);
+		}
+		break;
+	case Phase::OpeningPull:
+		if (UpdateOpeningPullCamera())
+		{
+			nsSound::SetLoop(EnSound::Opening, false);
+			ChangePhase(Phase::Idle);
+		}
+		break;
 	case Phase::Idle:
 		// どのボタンでもメニューへ（押した瞬間だけ。リザルトから押したまま戻ってきても、すぐには進まない）
 		if (input.IsTriggerAny())
@@ -445,8 +511,9 @@ void TitleScene::Update()
 	UpdateThumb(dt);
 
 	// BGM は、落ちていく間にだんだん小さくし、黒くし始めたら止める（ゲームの BGM は Game の Begin から鳴る）
+	// オープニング動画の間は鳴らさない（動画の音とぶつかるため）。引き始めから鳴らす
 	const float bgmRate = (m_phase == Phase::Dive) ? max(0.0f, 1.0f - m_phaseTime / m_param.diveTime) : 1.0f;
-	nsSound::SetLoop(EnSound::TitleBgm, m_phase != Phase::Leave, bgmRate);
+	nsSound::SetLoop(EnSound::TitleBgm, m_phase != Phase::Leave && m_phase != Phase::Opening, bgmRate);
 }
 
 void TitleScene::UpdateCode()
@@ -494,7 +561,7 @@ void TitleScene::CalcPageLook(float& logoAlpha, float& logoOffset, float& menuAl
 	menuAlpha = 0.0f;
 	menuOffset = 0.0f;
 
-	if (m_phase == Phase::Idle)
+	if (m_phase == Phase::Idle || m_phase == Phase::OpeningPull)
 	{
 		logoAlpha = 1.0f;
 		return;
@@ -723,6 +790,13 @@ void TitleScene::DrawDiveHero(RenderContext& rc, const float progress)
 
 void TitleScene::Render(RenderContext& rc)
 {
+	// オープニング動画の間は、動画だけを画面いっぱいに描く
+	if (m_phase == Phase::Opening)
+	{
+		m_movie.Draw();
+		return;
+	}
+
 	if (m_phase == Phase::Dive || m_phase == Phase::Leave)
 	{
 		const float progress = (m_phase == Phase::Leave) ? 1.0f : min(m_phaseTime / m_param.diveTime, 1.0f);
@@ -740,8 +814,16 @@ void TitleScene::Render(RenderContext& rc)
 	m_tablet.Draw(rc);
 	m_arms.Draw();
 
-	// 2D: 端末の画面（押した後は白く光る）
-	const float flash = (m_phase == Phase::Flash) ? min(m_phaseTime / m_param.flashTime, 1.0f) : 0.0f;
+	// 2D: 端末の画面（押した後は白く光る。オープニングの引き始めは、動画の最後の白から戻っていく）
+	float flash = 0.0f;
+	if (m_phase == Phase::Flash)
+	{
+		flash = min(m_phaseTime / m_param.flashTime, 1.0f);
+	}
+	else if (m_phase == Phase::OpeningPull)
+	{
+		flash = 1.0f - SmoothStep(min(m_phaseTime / m_openingParam.flashFadeTime, 1.0f));
+	}
 	const float panelScale = m_panelSize.y / m_panelBaseHeight;
 	m_panel.Update(m_panelCenter, Vector4::White, 0.0f, flash, m_panelSize.y / max(m_panelSize.x, 1.0f), panelScale);
 	m_panel.Draw();

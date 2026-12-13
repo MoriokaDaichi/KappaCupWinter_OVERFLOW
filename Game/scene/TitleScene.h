@@ -4,6 +4,7 @@
 #include "hud/JapaneseText.h"
 #include "hud/SettingsMenu.h"
 #include "scene/MenuSelector.h"
+#include "scene/MoviePlayer.h"
 #include "scene/TitleArms.h"
 #include "system/GamePrefetcher.h"
 #include "param/GameParam.h"
@@ -19,6 +20,8 @@ class Game;
  * どれかのボタンを押すと、右の手の親指が画面を下から上へスワイプし（アニメーション）、画面が「ゲームスタート・設定」のメニューに変わる
  * ゲームスタートを選ぶと親指で押し、画面へ寄っていき、画面が光って吸い込まれ、マゼンタの通路を落ちて（ダイブ）、ゲームが始まる
  * 設定を選ぶと、端末の画面が視界いっぱいになるまで寄り、画面の中に設定を出す（閉じると元の距離へ戻る）
+ * 起動して最初の 1 回だけ、先にオープニング動画（Assets/movie/opening.mp4）を流す。動画は真っ白で終わり、そこから
+ * 「端末の画面に寄りきった所」から引いて（Zoom の逆）、真っ白な画面がいつもの中身に戻りながら Idle に着く。どのボタンでも飛ばせる
  * main が最初に作り、リザルトとポーズからも戻ってくる
  */
 class TitleScene : public IGameObject
@@ -32,6 +35,8 @@ private:
 	/** 今どこまで進んだか */
 	enum class Phase : int
 	{
+		Opening,	///< オープニング動画を流している（起動して最初の 1 回だけ）
+		OpeningPull,	///< 動画の後、端末の画面に寄りきった所から元の位置へ引いている（Zoom の逆）
 		Idle,		///< 押されるのを待っている（ロゴの画面）
 		Swipe,		///< 親指で画面を左へスワイプして、メニューの画面へ変えている
 		Menu,		///< メニュー（ゲームスタート・設定）で選ぶのを待っている
@@ -50,6 +55,10 @@ private:
 	void CalcPanelRect();
 	/** Zoom の間、カメラを端末の画面へ前進させる。毎フレーム呼ぶ */
 	void UpdateZoomCamera();
+	/** OpeningPull の間、カメラを Zoom の終わりの位置から元の位置へ引く。引ききったら true */
+	bool UpdateOpeningPullCamera();
+	/** オープニング動画を止めて（飛ばしたときも）、OpeningPull へ進む。isSkipped なら短く引き、動画の音も止める */
+	void StartOpeningPull(const bool isSkipped);
 	/** Settings の間、設定を開いていれば端末へ寄せ、閉じていれば元の距離へ戻す。戻りきったら true */
 	bool UpdateSettingsZoom(const float dt);
 	/** カメラを、目（原点）から端末の画面へ向かう線の上で moveDistance だけ前に置き、視野角を viewAngle（度）にする。画面が映る位置も出し直す */
@@ -102,6 +111,7 @@ private:
 	static constexpr int MENU_SETTINGS = 1;				///< メニューの「設定」の番号
 	const TitleParam& m_param = nsGameParam::Get().title;	///< 調整値（Assets/param/title.json）
 	const TitleParam::Menu& m_menuParam = m_param.menu;	///< スワイプ・メニュー・設定へ寄る値（title.json の menu）
+	const TitleParam::Opening& m_openingParam = m_param.opening;	///< オープニングの値（title.json の opening）
 
 	Fade* m_fade = nullptr;				///< 画面を黒くする係（main が作ったものを借りる）
 	Phase m_phase = Phase::Idle;		///< 今どこまで進んだか
@@ -110,6 +120,8 @@ private:
 	float m_codeRefreshTimer = 0.0f;	///< 変わる数字を作り直すまでの残り（秒）
 	Game* m_game = nullptr;				///< ダイブ中に作り始めたゲーム（準備ができたか聞き、Begin を呼ぶ。消すのはゲーム自身）
 	GamePrefetcher m_prefetcher;		///< ゲームで使う JSON と重い tkm を、タイトルの間に別スレッドで読んでおく係
+	MoviePlayer m_movie;				///< オープニング動画を流す係
+	float m_openingPullTime = 0.0f;		///< 今の OpeningPull で引く秒数（飛ばしたときは短い）
 
 	/** titleBack.fx に渡す値（titleBack.fx の BackCb と同じ並び） */
 	struct BackConstant
