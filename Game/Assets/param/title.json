@@ -72,6 +72,6 @@
   "opening": {
     "pullTime": 2.0,
     "skipPullTime": 0.6,
-    "flashFadeTime": 0.5
+    "flashFadeTime": 0.01
   }
 }
