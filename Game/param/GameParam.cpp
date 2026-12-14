@@ -59,7 +59,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::WallRun, checkLength, normalY
 	stickSpeed, maxTime, jumpSpeedUp, jumpSpeedOut, reattachTime, tiltAngle)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Lock, maxDistance, maxAngle, angleWeight, distanceWeight, keepBonus)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Swing, wireShootSpeed, startLift, pullRate, reelSpeed, minRopeLength,
-	reelEase, pumpAccel, faceMinSpeed, maxSpeed, releaseBoost, releaseLift, releaseMinSpeed, hookSoundLead)
+	reelEase, pumpAccel, faceMinSpeed, maxSpeed, releaseBoost, releaseLift, releaseMinSpeed, hookSoundLead,
+	limitStartAngle, limitMaxAngle, limitRate, releaseMaxUpSpeed, releaseForwardRate)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Animation::Clip, anim, file, loop)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Animation::AimPose::PitchBone, bone, rate)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(CharacterParam::Animation::AimPose, file, time, rootBone, blendInTime, blendOutTime, pitchBones, maxPitch)

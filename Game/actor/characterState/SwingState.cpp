@@ -161,6 +161,7 @@ void SwingState::Move()
 		m_owner->AddMoveSpeed(toPlayerDir * -(needSpeed - inSpeed));
 	}
 
+	LimitSwingAngle(toPlayerDir);
 	ClampSwingSpeed();
 
 	Vector3 horizontal = m_owner->GetMoveSpeed();
@@ -228,6 +229,12 @@ void SwingState::SwingPump(const Vector3& ropeDir)
 		return;
 	}
 
+	// 上りでこいでも LimitSwingAngle に削られるので、下りのときだけ効かせる（下りでこぐと伸びる）
+	if (m_owner->GetMoveSpeed().y > 0.0f)
+	{
+		return;
+	}
+
 	Vector3 input = m_owner->GetMoveDirection();
 	input -= ropeDir * input.Dot(ropeDir);
 
@@ -238,6 +245,45 @@ void SwingState::SwingPump(const Vector3& ropeDir)
 
 	input.Normalize();
 	m_owner->AddMoveSpeed(input * m_param.pumpAccel * g_gameTime->GetFrameDeltaTime());
+}
+
+void SwingState::LimitSwingAngle(const Vector3& ropeDir)
+{
+	Vector3 moveSpeed = m_owner->GetMoveSpeed();
+
+	// 下りは本物の振り子のまま。上っているときだけ抑える
+	if (moveSpeed.y <= 0.0f)
+	{
+		return;
+	}
+
+	// 真下からのロープの角度を cos で比べる（ropeDir はアンカーからプレイヤーへの向きなので、真下なら y が -1）
+	const float cosAngle = -ropeDir.y;
+	if (cosAngle > cosf(Math::DegToRad(m_param.limitStartAngle)))
+	{
+		return;
+	}
+
+	// 上限の角度まで上がりきるのにちょうどの速さ（v² = 2gh。h は今の高さから上限の角度の高さまで）
+	// 上限を越えたら h は 0 なので、ちょうどの速さも 0（強く止める）
+	const float cosMax = cosf(Math::DegToRad(m_param.limitMaxAngle));
+	const float riseHeight = max((cosAngle - cosMax) * m_ropeLength, 0.0f);
+	const float allowedSpeed = sqrtf(2.0f * nsGameParam::Get().gravity.gravity * riseHeight);
+
+	// ロープの向きの速さ（巻き上げ）は残し、ロープと直角な速さ（振れる勢い）だけを抑える
+	const float radialSpeed = moveSpeed.Dot(ropeDir);
+	Vector3 tangent = moveSpeed - ropeDir * radialSpeed;
+	const float tangentSpeed = tangent.Length();
+	if (tangentSpeed <= allowedSpeed)
+	{
+		return;
+	}
+
+	// 一気に削るとガクッと遅くなるので、1秒あたり limitRate の割合で近づける
+	const float rate = min(m_param.limitRate * g_gameTime->GetFrameDeltaTime(), 1.0f);
+	const float newSpeed = tangentSpeed + (allowedSpeed - tangentSpeed) * rate;
+	tangent *= newSpeed / tangentSpeed;
+	m_owner->SetMoveSpeed(tangent + ropeDir * radialSpeed);
 }
 
 void SwingState::ClampSwingSpeed()
@@ -266,9 +312,35 @@ void SwingState::ReleaseBoost()
 	}
 
 	Vector3 speed = m_owner->GetMoveSpeed();
-	speed.Normalize();
-	m_owner->AddMoveSpeed(speed * m_param.releaseBoost);
-	m_owner->AddMoveSpeed(Vector3::Up * m_param.releaseLift);
+
+	// 横の前の向き（真上へ飛んでいて横の速さがないときは、前へは足さない）
+	Vector3 forward = speed;
+	forward.y = 0.0f;
+	const bool hasForward = forward.LengthSq() > MIN_HORIZONTAL_SPEED_SQ;
+	if (hasForward)
+	{
+		forward.Normalize();
+	}
+
+	// 上向きが強すぎる分は、一部を前へ回して残りは捨てる（いつ離しても前へ進むように。遅く離すほど得にはしない）
+	if (speed.y > m_param.releaseMaxUpSpeed)
+	{
+		const float excess = speed.y - m_param.releaseMaxUpSpeed;
+		speed.y = m_param.releaseMaxUpSpeed;
+		if (hasForward)
+		{
+			speed += forward * (excess * m_param.releaseForwardRate);
+		}
+	}
+
+	// ブーストは水平の前へだけ足す（上へは releaseLift だけ）
+	if (hasForward)
+	{
+		speed += forward * m_param.releaseBoost;
+	}
+	speed.y += m_param.releaseLift;
+
+	m_owner->SetMoveSpeed(speed);
 }
 
 void SwingState::UpdateTilt(const Vector3& anchorPosition)

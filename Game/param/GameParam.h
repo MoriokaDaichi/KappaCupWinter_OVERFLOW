@@ -75,6 +75,11 @@ struct CharacterParam
 		float releaseLift = 0.0f;		///< スイングを離したとき、上に足す速さ
 		float releaseMinSpeed = 0.0f;	///< スイングを離したとき、これより遅いときはブーストしない
 		float hookSoundLead = 0.0f;		///< 刺さる音を、ワイヤーが届くこの秒数だけ前に鳴らす（音の立ち上がりの遅れを先取りする）
+		float limitStartAngle = 0.0f;	///< 上りで、真下からこの角度（度）を越えたら、振れすぎないよう速さを抑え始める
+		float limitMaxAngle = 0.0f;		///< 振れる角度の上限（度。真下から測る）。ここまで上がりきる速さに抑える
+		float limitRate = 0.0f;			///< 速さを抑えるとき、1秒あたりに目標へ近づける割合（大きいほどすぐ抑える）
+		float releaseMaxUpSpeed = 0.0f;	///< 離したときの上向きの速さの上限。超えた分は前へ回す
+		float releaseForwardRate = 0.0f;	///< 上向きの超えた分のうち、前へ回す割合（残りは捨てる。遅く離すほど得にならないように）
 	};
 	/** 切り替え表の 1 行（JSON の transitions の 1 つ）。名前の一覧は actor/characterState/StateTransition.h */
 	struct Transition

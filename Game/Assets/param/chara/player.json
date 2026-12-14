@@ -82,7 +82,12 @@
     "releaseBoost": 300.0,
     "releaseLift": 0.0,
     "releaseMinSpeed": 300.0,
-    "hookSoundLead": 0.1
+    "hookSoundLead": 0.1,
+    "limitStartAngle": 45.0,
+    "limitMaxAngle": 80.0,
+    "limitRate": 8.0,
+    "releaseMaxUpSpeed": 2000.0,
+    "releaseForwardRate": 0.5
   },
   "animation": {
     "clips": [
