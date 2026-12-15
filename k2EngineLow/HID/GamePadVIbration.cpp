@@ -8,10 +8,8 @@
 namespace nsK2EngineLow {
 	void GamePadVibration::Init(int padNo, float durationSec, float normalizedPower)
 	{
-		m_xinputVibration.wLeftMotorSpeed = static_cast<WORD>(UINT16_MAX * normalizedPower);
-		m_xinputVibration.wRightMotorSpeed = static_cast<WORD>(UINT16_MAX * normalizedPower);
 		m_padNo = padNo;
-		XInputSetState(padNo, &m_xinputVibration);
+		GamePad::SetRumble(padNo, normalizedPower, durationSec);
 		m_durationSec = durationSec;
 	}
 	bool GamePadVibration::Start()
@@ -23,9 +21,7 @@ namespace nsK2EngineLow {
 		m_timerSec += g_gameTime->GetFrameDeltaTime();
 		if (m_timerSec > m_durationSec) {
 			// èIÇÌÇËÅB
-			m_xinputVibration.wLeftMotorSpeed = 0;
-			m_xinputVibration.wRightMotorSpeed = 0;
-			XInputSetState(m_padNo, &m_xinputVibration);
+			GamePad::SetRumble(m_padNo, 0.0f, 0.0f);
 			DeleteGO(this);
 		}
 	}

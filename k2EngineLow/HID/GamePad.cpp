@@ -4,6 +4,7 @@
 #include "k2EngineLowPreCompile.h"
 #include "GamePad.h"
 #include <limits.h>
+#include <SDL3/SDL.h>
 
 namespace nsK2EngineLow {
 #define INPUT_DEADZONE  ( 0.24f * FLOAT(0x7FFF) )  // Default to 24% of the +/- 32767 range.   This is a reasonable default value but can be altered if needed.
@@ -63,7 +64,147 @@ namespace nsK2EngineLow {
 			{ enButtonLB3		, 'M',			0xFFFFFFFF	},
 		};
 	}
-	GamePad::EnXInputPadState GamePad::m_padStates[4] = { GamePad::EnXInputPadState::Undef };
+	namespace {
+		/*!
+		*@brief	SDL3 で開いたパッド。添え字がパッド番号（g_pad の番号）。
+		*@details	XInput は Xbox のパッドしか読めないので、SDL3 で DualSense やプロコンも読む。
+		*			抜けたパッドより後ろは前へ詰めるので、1 台だけなら必ず 0 番になる。
+		*/
+		SDL_Gamepad* g_sdlPads[GamePad::MAX_PAD] = { nullptr };
+		bool g_isSdlInitTried = false;	//!<SDL の初期化を試したか。
+		bool g_isSdlReady = false;		//!<SDL の初期化に成功したか。
+
+		/*!
+		*@brief	SDL のボタンと XInput のボタンの対応。
+		*@details	SDL のボタンは「位置」で決まる（SOUTH は右の 4 つのうち下）。
+		*			Xbox の A、DualSense の×、プロコンの B が、どれも enButtonA になる。
+		*/
+		struct SdlButtonToXButton {
+			SDL_GamepadButton sdlButton;	//!<SDL のボタン。
+			WORD xButton;					//!<XInput のボタン。
+		};
+		const SdlButtonToXButton sdlToXButtonTable[] = {
+			{ SDL_GAMEPAD_BUTTON_DPAD_UP		, XINPUT_GAMEPAD_DPAD_UP },
+			{ SDL_GAMEPAD_BUTTON_DPAD_DOWN		, XINPUT_GAMEPAD_DPAD_DOWN },
+			{ SDL_GAMEPAD_BUTTON_DPAD_LEFT		, XINPUT_GAMEPAD_DPAD_LEFT },
+			{ SDL_GAMEPAD_BUTTON_DPAD_RIGHT		, XINPUT_GAMEPAD_DPAD_RIGHT },
+			{ SDL_GAMEPAD_BUTTON_SOUTH			, XINPUT_GAMEPAD_A },
+			{ SDL_GAMEPAD_BUTTON_EAST			, XINPUT_GAMEPAD_B },
+			{ SDL_GAMEPAD_BUTTON_WEST			, XINPUT_GAMEPAD_X },
+			{ SDL_GAMEPAD_BUTTON_NORTH			, XINPUT_GAMEPAD_Y },
+			{ SDL_GAMEPAD_BUTTON_BACK			, XINPUT_GAMEPAD_BACK },
+			{ SDL_GAMEPAD_BUTTON_START			, XINPUT_GAMEPAD_START },
+			{ SDL_GAMEPAD_BUTTON_LEFT_SHOULDER	, XINPUT_GAMEPAD_LEFT_SHOULDER },
+			{ SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER	, XINPUT_GAMEPAD_RIGHT_SHOULDER },
+			{ SDL_GAMEPAD_BUTTON_LEFT_STICK		, XINPUT_GAMEPAD_LEFT_THUMB },
+			{ SDL_GAMEPAD_BUTTON_RIGHT_STICK	, XINPUT_GAMEPAD_RIGHT_THUMB },
+		};
+
+		/*!
+		*@brief	SDL を初めて使うときに 1 回だけ初期化する。
+		*/
+		void InitSdl()
+		{
+			if (g_isSdlInitTried) {
+				return;
+			}
+			g_isSdlInitTried = true;
+			//ゲームの窓が手前でなくてもパッドを読む（XInput のときと同じ動き）。
+			SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+			if (!SDL_Init(SDL_INIT_GAMEPAD)) {
+				//失敗してもキーボードで遊べるので止めない。
+				OutputDebugStringA("SDL_Init(SDL_INIT_GAMEPAD) failed: ");
+				OutputDebugStringA(SDL_GetError());
+				OutputDebugStringA("\n");
+				return;
+			}
+			g_isSdlReady = true;
+			atexit(SDL_Quit);
+		}
+		/*!
+		*@brief	つながったパッドを開いて、空いている番号に入れる。
+		*/
+		void OpenSdlPad(SDL_JoystickID id)
+		{
+			for (SDL_Gamepad* pad : g_sdlPads) {
+				if (pad != nullptr && SDL_GetGamepadID(pad) == id) {
+					//もう開いている。
+					return;
+				}
+			}
+			for (SDL_Gamepad*& pad : g_sdlPads) {
+				if (pad == nullptr) {
+					pad = SDL_OpenGamepad(id);
+					return;
+				}
+			}
+			//空きがない（5 台目）ときは使わない。
+		}
+		/*!
+		*@brief	抜けたパッドを閉じて、後ろのパッドを前へ詰める。
+		*/
+		void CloseSdlPad(SDL_JoystickID id)
+		{
+			for (int i = 0; i < GamePad::MAX_PAD; i++) {
+				if (g_sdlPads[i] == nullptr || SDL_GetGamepadID(g_sdlPads[i]) != id) {
+					continue;
+				}
+				SDL_CloseGamepad(g_sdlPads[i]);
+				for (int j = i; j < GamePad::MAX_PAD - 1; j++) {
+					g_sdlPads[j] = g_sdlPads[j + 1];
+				}
+				g_sdlPads[GamePad::MAX_PAD - 1] = nullptr;
+				return;
+			}
+		}
+		/*!
+		*@brief	SDL のスティックの値（-32768～32767）を XInput の値にする。
+		*@param[in]	isFlip	true なら上下を逆にする（SDL は下がプラス、XInput は上がプラス）。
+		*/
+		SHORT ToXInputStick(Sint16 value, bool isFlip)
+		{
+			int v = isFlip ? -static_cast<int>(value) : static_cast<int>(value);
+			if (v > SHRT_MAX) {
+				v = SHRT_MAX;
+			}
+			return static_cast<SHORT>(v);
+		}
+		/*!
+		*@brief	SDL のトリガーの値（0～32767）を XInput の値（0～255）にする。
+		*@details	DualSense などのアナログのトリガーは、離していても少し値が出ることがあるので、
+		*			XInput のしきい値より小さい値は 0 にする（UpdateCore は 0 でなければ押したことにするため）。
+		*/
+		BYTE ToXInputTrigger(Sint16 value)
+		{
+			int v = static_cast<int>(value) * 255 / SDL_JOYSTICK_AXIS_MAX;
+			if (v < XINPUT_GAMEPAD_TRIGGER_THRESHOLD) {
+				v = 0;
+			}
+			if (v > 255) {
+				v = 255;
+			}
+			return static_cast<BYTE>(v);
+		}
+		/*!
+		*@brief	SDL のパッドの状態を XINPUT_STATE に詰め替える。
+		*@details	詰め替えれば、デッドゾーンや正規化は今までの UpdateCore がそのまま使える。
+		*/
+		void ToXInputState(SDL_Gamepad* pad, XINPUT_STATE& state)
+		{
+			memset(&state, 0, sizeof(state));
+			for (const SdlButtonToXButton& sdlToXButton : sdlToXButtonTable) {
+				if (SDL_GetGamepadButton(pad, sdlToXButton.sdlButton)) {
+					state.Gamepad.wButtons |= sdlToXButton.xButton;
+				}
+			}
+			state.Gamepad.bLeftTrigger = ToXInputTrigger(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
+			state.Gamepad.bRightTrigger = ToXInputTrigger(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
+			state.Gamepad.sThumbLX = ToXInputStick(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX), false);
+			state.Gamepad.sThumbLY = ToXInputStick(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY), true);
+			state.Gamepad.sThumbRX = ToXInputStick(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX), false);
+			state.Gamepad.sThumbRY = ToXInputStick(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY), true);
+		}
+	}
 	GamePad::GamePad()
 	{
 		memset(&m_state, 0, sizeof(m_state));
@@ -75,10 +216,37 @@ namespace nsK2EngineLow {
 	}
 	void GamePad::BeginFrame()
 	{
-		//全て未定義にする。
-		for (auto& padState : m_padStates) {
-			padState = EnXInputPadState::Undef;
+		//パッドを抜き差ししたことを受け取る。SDL_PollEvent の中で、パッドの状態も新しくなる。
+		//（エンジンはパッドの数だけ呼ぶが、2 回目からは受け取るものがないだけなので、そのままにしている）
+		InitSdl();
+		if (!g_isSdlReady) {
+			return;
 		}
+		SDL_Event event;
+		while (SDL_PollEvent(&event)) {
+			switch (event.type) {
+			case SDL_EVENT_GAMEPAD_ADDED:
+				OpenSdlPad(event.gdevice.which);
+				break;
+			case SDL_EVENT_GAMEPAD_REMOVED:
+				CloseSdlPad(event.gdevice.which);
+				break;
+			default:
+				break;
+			}
+		}
+	}
+	void GamePad::SetRumble(int padNo, float normalizedPower, float durationSec)
+	{
+		if (padNo < 0 || padNo >= MAX_PAD || g_sdlPads[padNo] == nullptr) {
+			return;
+		}
+		normalizedPower = max(0.0f, min(normalizedPower, 1.0f));
+		durationSec = max(0.0f, durationSec);
+		Uint16 power = static_cast<Uint16>(UINT16_MAX * normalizedPower);
+		//時間が過ぎると SDL が止める（最長は約 65 秒）。
+		Uint32 durationMs = static_cast<Uint32>(durationSec * 1000.0f);
+		SDL_RumbleGamepad(g_sdlPads[padNo], power, power, durationMs);
 	}
 	void GamePad::UpdateCore(XINPUT_STATE xInputState)
 	{
@@ -182,30 +350,15 @@ namespace nsK2EngineLow {
 	}
 	void GamePad::Update()
 	{
-		//アクティブパッドを探す。
-		DWORD result = ERROR_DEVICE_NOT_CONNECTED;
-		for (int i = m_padNo; i < MAX_PAD; i++) {
-			if (m_padStates[i] == EnXInputPadState::Undef) {
-				//このパッドは未調査。
-				result = XInputGetState(i, &m_state.state);
-				if (result == ERROR_SUCCESS) {
-					//接続できた。
-					m_padStates[i] = EnXInputPadState::Connect;
-					break;
-				}
-				else {
-					//繋がっていない。
-					//次のパッドを調べる。
-					m_padStates[i] = EnXInputPadState::Disconnect;
-				}
-			}
+		SDL_Gamepad* sdlPad = nullptr;
+		if (0 <= m_padNo && m_padNo < MAX_PAD) {
+			sdlPad = g_sdlPads[m_padNo];
 		}
-
-		if (result == ERROR_SUCCESS) {
-			//接続されている。
+		if (sdlPad != nullptr) {
+			//接続されている。SDL の状態を XInput の形に詰め替えて、今までと同じ処理に渡す。
+			ToXInputState(sdlPad, m_state.state);
 			m_state.bConnected = true;
 			UpdateCore(m_state.state);
-			
 		}
 		else {
 			//接続されていない場合はキーボードの入力でエミュレートする。

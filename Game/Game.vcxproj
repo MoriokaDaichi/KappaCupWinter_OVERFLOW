@@ -222,6 +222,12 @@
       <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;k2Engine.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Platform)'=='x64'">
+    <PostBuildEvent>
+      <Command>xcopy /y /d "$(ProjectDir)..\k2EngineLow\ExEngine\SDL3\lib\SDL3.dll" "$(OutDir)"</Command>
+      <Message>SDL3.dll を exe の横へコピーする（ゲームパッドの入力に使う）</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="actor\BattleCharacter.cpp" />
     <ClCompile Include="actor\EnemySpawner.cpp" />

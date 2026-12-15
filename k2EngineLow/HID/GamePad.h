@@ -160,7 +160,7 @@ namespace nsK2EngineLow {
 		/// </summary>
 		static void BeginFrame();
 		/// <summary>
-		/// XInputから引っ張ってきた生データを取得。
+		/// パッドの生データを取得（SDL3 から読んだ値を XInput の形にしたもの）。
 		/// </summary>
 		/// <returns></returns>
 		const XINPUT_STATE& GetXInputState()
@@ -178,6 +178,13 @@ namespace nsK2EngineLow {
 			auto vibration = NewGO< GamePadVibration>(0);
 			vibration->Init(m_padNo, durationSec, normalizedPower);
 		}
+		/// <summary>
+		/// パッドを震わせる（GamePadVibration から呼ぶ）。その番号のパッドがないときは何もしない。
+		/// </summary>
+		/// <param name="padNo">パッド番号</param>
+		/// <param name="normalizedPower">正規化されたパワー(0.0～1.0)。0 で止める</param>
+		/// <param name="durationSec">震わせる時間(単位:秒)</param>
+		static void SetRumble(int padNo, float normalizedPower, float durationSec);
 	private:
 		void UpdateCore(XINPUT_STATE xInputState);
 	public:
@@ -186,14 +193,6 @@ namespace nsK2EngineLow {
 		/// </summary>
 		enum { MAX_PAD = 4 };
 
-		/// <summary>
-		/// XInputパッドのステート。
-		/// </summary>
-		enum class EnXInputPadState {
-			Undef,		//不明。
-			Connect,	//接続されている。
-			Disconnect,	//接続されていない。
-		};
 	private:
 		PAD_STATE m_state;			// パッドステート。
 		int m_padNo = 0;			// パッド番号。
@@ -204,7 +203,6 @@ namespace nsK2EngineLow {
 		float m_rStickX = 0.0f;		// 右スティックのX軸の入力量。
 		float m_rStickY = 0.0f;		// 右スティックのY軸の入力量。
 
-		static EnXInputPadState m_padStates[MAX_PAD];	// パッドの状態。
 	};
 
 	extern std::array<GamePad*, GamePad::CONNECT_PAD_MAX> g_pad;
