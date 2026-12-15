@@ -208,11 +208,20 @@ namespace nsK2EngineLow {
 			m_frameRateInfo.maxFPS = maxFPS;
 		}
 		
+		/// <summary>
+		/// Debug ビルドで左上に出す FPS の文字を出すかどうか（動画を撮るときに消す）。
+		/// </summary>
+		void SetFpsVisible(bool isVisible)
+		{
+			m_isFpsVisible = isVisible;
+		}
+		
 	private:
 #ifdef K2_DEBUG
 		std::unique_ptr<Font> m_fpsFont;
 		std::unique_ptr<Font> m_fpsFontShadow;
 #endif
+		bool m_isFpsVisible = true;					// FPS の文字を出すか（Debug ビルドだけ）。
 		GraphicsEngine* m_graphicsEngine = nullptr;		// グラフィックエンジン。
 		TResourceBank<TkmFile> m_tkmFileBank;			// tkmファイルバンク。
 		TResourceBank<Shader> m_shaderBank;				// シェーダーバンク

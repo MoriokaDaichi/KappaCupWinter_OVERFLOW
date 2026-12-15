@@ -1,5 +1,13 @@
 {
   "points": [
+    { "chara": "Crawler", "position": [ -900.0, 500.0, -61500.0 ], "respawnTime": 2.0, "respawnRadius": 15000.0 },
+    { "chara": "Crawler", "position": [ 0.0, 700.0, -61500.0 ], "respawnTime": 2.0, "respawnRadius": 15000.0 },
+    { "chara": "Crawler", "position": [ 900.0, 500.0, -61500.0 ], "respawnTime": 2.0, "respawnRadius": 15000.0 },
+    { "chara": "Crawler", "position": [ -450.0, 1100.0, -61200.0 ], "respawnTime": 2.0, "respawnRadius": 15000.0 },
+    { "chara": "Crawler", "position": [ 450.0, 1100.0, -61200.0 ], "respawnTime": 2.0, "respawnRadius": 15000.0 },
+    { "chara": "Crawler", "position": [ -900.0, 1500.0, -60900.0 ], "respawnTime": 2.0, "respawnRadius": 15000.0 },
+    { "chara": "Crawler", "position": [ 0.0, 1700.0, -60900.0 ], "respawnTime": 2.0, "respawnRadius": 15000.0 },
+    { "chara": "Crawler", "position": [ 900.0, 1500.0, -60900.0 ], "respawnTime": 2.0, "respawnRadius": 15000.0 },
     { "chara": "Crawler", "position": [ 850.0, 4200.0, 45000.0 ], "patrolTo": [ -850.0, 4200.0, 45000.0 ], "respawnTime": 0.0, "respawnRadius": 0.0 },
     { "chara": "Crawler", "position": [ -850.0, 3900.0, 59000.0 ], "patrolTo": [ 850.0, 3900.0, 59000.0 ], "respawnTime": 0.0, "respawnRadius": 0.0 },
     { "chara": "Crawler", "position": [ 850.0, 3500.0, 67164.0 ], "patrolTo": [ -850.0, 3500.0, 67164.0 ], "respawnTime": 0.0, "respawnRadius": 0.0 },

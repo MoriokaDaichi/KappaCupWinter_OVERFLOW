@@ -545,9 +545,16 @@ void Game::Render(RenderContext& rc)
 	if (!isBreaching)
 	{
 		m_defeatBurst.DrawShell();
-		m_hud.Draw(rc);
+		// PV の撮影で HUD を隠すときは、メーター・タイム・照準・チュートリアルを出さない（撃破の殻と光は演出なので出す）
+		if (!m_debugManager.IsHudHidden())
+		{
+			m_hud.Draw(rc);
+		}
 		m_defeatBurst.DrawSparks();
-		m_lockOnHud.Draw(rc);
+		if (!m_debugManager.IsHudHidden())
+		{
+			m_lockOnHud.Draw(rc);
+		}
 	}
 	m_giantFirewall.Draw(rc);
 	m_firewallBreach.Draw();

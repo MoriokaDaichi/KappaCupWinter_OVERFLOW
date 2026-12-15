@@ -85,6 +85,7 @@ namespace nsK2EngineLow {
 	void K2EngineLow::EndFrame()
 	{
 #ifdef K2_DEBUG
+		if (m_isFpsVisible) {
 		m_fpsFont->Begin(g_graphicsEngine->GetRenderContext());
 		float time = g_gameTime->GetFrameDeltaTime();
 		wchar_t text[256];
@@ -92,6 +93,7 @@ namespace nsK2EngineLow {
 		m_fpsFontShadow->Draw(text, { UI_SPACE_WIDTH * -0.48f + 3.0f , UI_SPACE_HEIGHT * 0.48f - 3.0f }, { 0.0f, 0.0f, 0.0f, 1.0f }, 0.0f, 1.0f, { 0.0f, 1.0f });
 		m_fpsFont->Draw(text, { UI_SPACE_WIDTH * -0.48f, UI_SPACE_HEIGHT * 0.48f }, { 1.0f, 1.0f, 1.0f, 1.0f }, 0.0f, 1.0f, { 0.0f, 1.0f });
 		m_fpsFont->End(g_graphicsEngine->GetRenderContext());
+		}
 #endif 
 		//デバッグGUIの描画。
 		//フレームバッファに対する描画の、一番最後で行う必要がある。

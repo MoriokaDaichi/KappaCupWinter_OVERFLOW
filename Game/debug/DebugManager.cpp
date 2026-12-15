@@ -32,7 +32,11 @@ void DebugManager::Update()
 		nsGameParam::Reload();
 	}
 	m_isReloadKeyDown = isReloadKeyDown;
+
+	UpdateMovieKeys();
 #endif // K2_DEBUG
+
+	UpdateSlow();
 
 	// Game はプレイヤーより先に Update されるので、ここで戻しておけば、このフレームの移動は固定した速度で行われる
 	if (m_isSpeedLocked && m_player != nullptr)
@@ -63,7 +67,61 @@ void DebugManager::DrawPanel()
 	DrawSpeed();
 	DrawPlayer();
 	DrawWarp();
+	DrawMovie();
 	DrawParam();
+}
+
+void DebugManager::DrawMovie()
+{
+	ImGui::SeparatorText(U8("PV の撮影"));
+
+	ImGui::Checkbox(U8("HUD を隠す（F7）"), &m_isHudHidden);
+	if (ImGui::Checkbox(U8("左上の FPS を隠す"), &m_isFpsHidden))
+	{
+		g_engine->SetFpsVisible(!m_isFpsHidden);
+	}
+	ImGui::Checkbox(U8("スロー（F6）"), &m_isSlow);
+	ImGui::SliderFloat(U8("スローの倍率"), &m_slowRate, MIN_SLOW_RATE, 1.0f, "%.2f");
+	ImGui::TextUnformatted(U8("F1 でこの画面を隠したまま、F6・F7 で切り替えられる"));
+}
+
+void DebugManager::UpdateMovieKeys()
+{
+	// F5 と同じく、ゲームが手前のときだけ見る
+	const bool isGameForeground = GetForegroundWindow() == g_hWnd;
+
+	const bool isSlowKeyDown = isGameForeground && (GetAsyncKeyState(VK_F6) & 0x8000) != 0;
+	if (isSlowKeyDown && !m_isSlowKeyDown)
+	{
+		m_isSlow = !m_isSlow;
+	}
+	m_isSlowKeyDown = isSlowKeyDown;
+
+	const bool isHudKeyDown = isGameForeground && (GetAsyncKeyState(VK_F7) & 0x8000) != 0;
+	if (isHudKeyDown && !m_isHudKeyDown)
+	{
+		m_isHudHidden = !m_isHudHidden;
+	}
+	m_isHudKeyDown = isHudKeyDown;
+}
+
+void DebugManager::UpdateSlow()
+{
+	// ポーズ中はこの Update が呼ばれず、ポーズが時間を 0 に固定している。閉じたら次のフレームでここがまた固定し直す
+	if (m_isSlow)
+	{
+		// ほかのオブジェクトは g_gameTime の 1 フレームの時間で動くので、それを縮めると全部がゆっくり動く
+		const float rate = max(MIN_SLOW_RATE, min(m_slowRate, 1.0f));
+		g_gameTime->EnableFixedFrameDeltaTime(g_gameTime->GetRealFrameDeltaTime() * rate);
+		m_wasSlow = true;
+		return;
+	}
+
+	if (m_wasSlow)
+	{
+		g_gameTime->DisableFixedFrameDeltaTime();
+		m_wasSlow = false;
+	}
 }
 
 void DebugManager::DrawSpeed()
